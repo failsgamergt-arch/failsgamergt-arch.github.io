@@ -61,7 +61,7 @@ Plataforma de descargas de DJ pools con sistema de usuarios y enlaces MEGA. Aloj
 - Flechas de navegacion en tabs de pools (aparecen/desaparecen segun scroll position)
 - Buscador de canciones con highlight de resultados (`search-highlight` class)
 - Tracklist accordion en modal de descarga (expandible, max 600px, scroll horizontal para nombres largos)
-- Frase hero (literal, pedida asi): "Descarga Las Mejores Record DJ Pools Del Mundo"
+- Frase hero (literal, pedida asi): "Descarga Las Mejores DJ Record Pools Del Mundo"
 
 ## Sistema de usuarios
 - **Login compartido:** `js/dpw-auth.js` (`DPWAuth.login`) en pools.html y admin.html. Nada se comprueba contra datos del navegador.
