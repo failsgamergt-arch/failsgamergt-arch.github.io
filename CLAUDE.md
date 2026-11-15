@@ -13,13 +13,21 @@ Plataforma de descargas de DJ pools con sistema de usuarios y enlaces MEGA. Aloj
 - **Textos legales:** https://failsgamergt-arch.github.io/legal.html (aviso legal, privacidad, cookies, condiciones)
 - **Usuario GitHub:** failsgamergt-arch
 
-## Estado actual (17 oct 2026)
+## Estado actual (15 nov 2026)
 - **Publicacion activada** el 04/10/2026. Admins en `access.json`: **admin** (añadir mas desde admin.html → ADMINS). Verlos: `node tools/pools-cli.js admins`.
 - **Web:** SEPTIEMBRE 2026 es el mes actual (27 dias, 375 enlaces, 27 artistas). AGOSTO 2026 sigue visible en ARCHIVO pero **sus enlaces MEGA ya no funcionan** (se borraron de MEGA para hacer sitio a septiembre). La unica copia de agosto es `C:\Users\Javier\Desktop\PENDRIVE_DPW` (155 GB).
 - **MEGA:** las 9 cuentas contienen SOLO septiembre (ver "Septiembre 2026").
 - Los antiguos admins del codigo (`admin/admin2026`, `sharkmusic/shark-music_2026`) ya NO valen; el admin `admin` actual tiene otra contraseña, guardada cifrada.
 - **Enlaces protegidos (nov 2026):** los enlaces MEGA ya no estan en ningun archivo publico: van cifrados en `dpw-data/pools.enc`. Solo los abren los admins y los **suscriptores** (cuentas reales creadas en admin.html → SUSCRIPTORES, valen en cualquier dispositivo). Ver "Enlaces protegidos y suscriptores". Ya no existen usuarios en el navegador ni los de prueba `prueba1`/`demo`.
-- **Pendiente antes de abrir al publico:** rellenar en `legal.html` los datos del titular (marcados en amarillo: nombre, NIF, direccion).
+- **Acceso del admin a los enlaces ACTIVADO** (15/11/2026): el admin entro tras la migracion (commit `admin(admin): pedir acceso a los enlaces`) y se aprobo con `keys-sync --ids admins`. `node tools/pools-cli.js keys` → `admins` y `cli-desktop-tgf72k7` con acceso, 0 suscriptores.
+- **Historial de dpw-data reducido** (15/11/2026): un solo commit `5a4da9d` "datos actuales: catalogo publico + enlaces cifrados" (push con `--force-with-lease`); las versiones viejas con enlaces en claro ya no estan en el historial. Copia completa del historial antiguo SOLO en `C:UsersJavier.dpwdpw-data-historial-antiguo.bundle` (contiene enlaces: no subirla). OJO: GitHub sigue sirviendo los commits viejos por su SHA (comprobado con `07418ba`) hasta que se purguen: pedirlo a GitHub Support (eliminar datos sensibles en cache de `failsgamergt-arch/dpw-data`) o borrar y recrear el repo (obliga a llave de publicacion nueva). HISTORIAL del panel empieza en ese commit.
+- **Pendiente antes de abrir al publico:**
+  - Rellenar en `legal.html` los datos del titular (marcados en amarillo: nombre, NIF, direccion).
+  - **Este CLAUDE.md es publico** (repo de la web y servido por Pages) y contiene las contraseñas de las cuentas MEGA: sacarlas a un archivo privado y cambiarlas en MEGA (esperando el "si" del usuario).
+  - Purgar los commits viejos de dpw-data en GitHub (ver arriba).
+  - Agosto en ARCHIVO (enlaces muertos): ocultar o volver a subir.
+  - Renovar el token de gh de este PC (expuesto).
+  - Dominio: cuando lo compre → archivo `CNAME` en el repo de la web + DNS en su registrador (4 registros A a `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153` + CNAME `www` → `failsgamergt-arch.github.io`) + "Enforce HTTPS". dpw-data (project site) queda servido en `<dominio>/dpw-data/` sin cambios de codigo.
 
 ## Webs enlazadas (navbar + footer)
 1. **Blog** → https://djpoolworld.blogspot.com/ (EDM, pools, packs, latin remix)
@@ -447,6 +455,8 @@ CLAUDE.md           -- Este archivo
 ## Funcionalidades pendientes
 - **Audio preview 30s:** Vista previa de 30 segundos via Deezer API (gratis, CORS, sin auth). Prerequisito Unicode ya completado. Implementacion revertida anteriormente por encoding roto, lista para reimplementar.
 - **Contador de descargas por pool:** Tracking de descargas por pool/fecha
-- **Antes de abrir al publico:** rellenar datos del titular en `legal.html`; ocultar o volver a subir AGOSTO (sus enlaces MEGA no funcionan); renovar el token de gh de este PC (expuesto); conectar el dominio (CNAME).
+- **Antes de abrir al publico:** ver la lista "Pendiente antes de abrir al publico" en Estado actual.
 - **Publicar blogpost en Blogger:** septiembre listo en el Escritorio (`blogpost_septiembre_2026.txt` con enlaces / `blogpost_septiembre_2026_sin_enlaces.txt` sin enlaces): copiar y pegar en Blogger en vista HTML
 - **Estrategia de almacenamiento largo plazo:** Cloudflare R2 evaluado (10GB gratis permanente, egress gratis, ~$2.70/mes para 180GB a 2 anos). Alternativa: Deezer API para previews sin hosting propio.
+- **OpenDrive (propuesta del socio, 15/11/2026, sin decidir):** plan Personal Unlimited 12,95 $/mes o 129 $/año (almacenamiento ilimitado; OpenDrive dice que sin limite de descarga diario, pero hay reseñas que hablan de ~250 GB/dia y de cuentas limitadas por uso intenso; su pagina de restricciones no se pudo leer: la web bloquea accesos automaticos). El plan Custom 420 $/año tiene tope de 25 GB descargados/dia → no sirve. Ventajas: enlaces directos (sirven para reproductores con el trozo del remix real, es lo que usa "la web de los indios") y quien descarga no tiene los bloqueos de cuota de MEGA. Riesgo igual que MEGA: uso "personal", cierre por quejas de copyright. Recomendacion dada: probar 1 mes en mensual (subir unos dias de packs, probar descargas seguidas y el reproductor) antes de pagar el año; rclone tiene backend OpenDrive para automatizar la subida.
+- **Reproductores (audio preview):** opciones explicadas al socio: (1) Deezer 30 s gratis pero suena el ORIGINAL, no el remix (API sin CORS → JSONP); (2) trozos de 20-30 s del MP3 real en un almacenamiento aparte (Cloudflare R2, ~2-4 GB/mes de trozos); (3) cuenta de pago de MEGA (~10 €/mes, 2 TB) o OpenDrive con enlaces directos: tambien guardaria todos los meses de packs. Probado: la API de MEGA y sus servidores de descarga permiten CORS, asi que la web podria descifrar y reproducir trozos guardados en MEGA. Pendiente de que decidan.
