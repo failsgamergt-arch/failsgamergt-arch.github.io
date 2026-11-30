@@ -4,16 +4,17 @@
 Plataforma de descargas de DJ pools con sistema de usuarios y enlaces MEGA. Alojada en GitHub Pages.
 
 ## URLs
-- **Publicada en:** https://failsgamergt-arch.github.io
-- **Pagina principal:** https://failsgamergt-arch.github.io/pools.html
-- **Admin panel:** https://failsgamergt-arch.github.io/admin.html
+- **Publicada en:** https://djpoolworld.com (dominio propio desde 30/11/2026; `www.djpoolworld.com` y `failsgamergt-arch.github.io` redirigen ahi)
+- **Pagina principal:** https://djpoolworld.com/pools.html
+- **Admin panel:** https://djpoolworld.com/admin.html
 - **Repo:** https://github.com/failsgamergt-arch/failsgamergt-arch.github.io
 - **Repo de datos (catalogo + enlaces cifrados + accesos):** https://github.com/failsgamergt-arch/dpw-data (creado oct 2026, publico, Pages activado en `main` /)
-- **Datos publicados:** https://failsgamergt-arch.github.io/dpw-data/pools.json (catalogo SIN enlaces) + `pools.enc` (enlaces cifrados) + `keys.json` (quien puede abrirlos)
-- **Textos legales:** https://failsgamergt-arch.github.io/legal.html (aviso legal, privacidad, cookies, condiciones)
+- **Datos publicados:** https://djpoolworld.com/dpw-data/pools.json (catalogo SIN enlaces) + `pools.enc` (enlaces cifrados) + `keys.json` (quien puede abrirlos)
+- **Textos legales:** https://djpoolworld.com/legal.html (aviso legal, privacidad, cookies, condiciones)
 - **Usuario GitHub:** failsgamergt-arch
 
-## Estado actual (15 nov 2026)
+## Estado actual (30 nov 2026)
+- **Dominio djpoolworld.com conectado** (30/11/2026): ver seccion "Dominio".
 - **Publicacion activada** el 04/10/2026. Admins en `access.json`: **admin** (añadir mas desde admin.html → ADMINS). Verlos: `node tools/pools-cli.js admins`.
 - **Web:** SEPTIEMBRE 2026 es el mes actual (27 dias, 375 enlaces, 27 artistas). AGOSTO 2026 sigue visible en ARCHIVO pero **sus enlaces MEGA ya no funcionan** (se borraron de MEGA para hacer sitio a septiembre). La unica copia de agosto es `C:\Users\Javier\Desktop\PENDRIVE_DPW` (155 GB).
 - **MEGA:** las 9 cuentas contienen SOLO septiembre (ver "Septiembre 2026").
@@ -27,7 +28,7 @@ Plataforma de descargas de DJ pools con sistema de usuarios y enlaces MEGA. Aloj
   - Purgar los commits viejos de dpw-data en GitHub (ver arriba).
   - Agosto en ARCHIVO (enlaces muertos): ocultar o volver a subir.
   - Renovar el token de gh de este PC (expuesto).
-  - Dominio: cuando lo compre → archivo `CNAME` en el repo de la web + DNS en su registrador (4 registros A a `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153` + CNAME `www` → `failsgamergt-arch.github.io`) + "Enforce HTTPS". dpw-data (project site) queda servido en `<dominio>/dpw-data/` sin cambios de codigo.
+  - Revocar en IONOS la clave de API y el Personal Access Token (MCP) usados para el DNS el 30/11/2026 (se pasaron por el chat).
 
 ## Webs enlazadas (navbar + footer)
 1. **Blog** → https://djpoolworld.blogspot.com/ (EDM, pools, packs, latin remix)
@@ -114,7 +115,7 @@ Plataforma de descargas de DJ pools con sistema de usuarios y enlaces MEGA. Aloj
 - **SUSCRIPTORES:** stats (total/activos/caducados), busqueda, + NUEVO (usuario, email, nota, ACTIVA HASTA = +1 año, contraseña GENERAR) → muestra un mensaje listo para copiar con web/usuario/contraseña/caducidad (la contraseña no se vuelve a ver). Por fila: +1 AÑO, EDITAR (email, nota, caducidad, contraseña nueva opcional), QUITAR (cambia la clave). Aviso + QUITAR CADUCADOS cuando hay caducados. Un suscriptor no puede llamarse igual que un admin.
 
 ## Subida y edicion de pools (CMS)
-La web es estatica (GitHub Pages, sin servidor). Para que lo que sube un admin lo vean todos, el panel **escribe `pools.json` en el repo aparte `failsgamergt-arch/dpw-data`** con la API de GitHub; GitHub Pages lo publica en `https://failsgamergt-arch.github.io/dpw-data/pools.json` (~1 min). El admin solo usa usuario y contraseña.
+La web es estatica (GitHub Pages, sin servidor). Para que lo que sube un admin lo vean todos, el panel **escribe `pools.json` en el repo aparte `failsgamergt-arch/dpw-data`** con la API de GitHub; GitHub Pages lo publica en `https://djpoolworld.com/dpw-data/pools.json` (~1 min). El admin solo usa usuario y contraseña.
 
 - **Por que un repo aparte:** la llave de publicacion solo tiene acceso a `dpw-data` (datos). Aunque alguien la consiguiera, no podria tocar el codigo de la web, y todo dato se valida y escapa al pintarse.
 - **En local:** `dpw-data/` es una carpeta (en `.gitignore` del repo principal) con `pools.json`, `access.json` (cuando exista), `.nojekyll` y `README.md`; es el clon del repo de datos, asi `python -m http.server` sirve la web igual que en produccion.
@@ -220,7 +221,11 @@ CLAUDE.md           -- Este archivo
 ```
 
 ## Dominio
-- Accesible via `failsgamergt-arch.github.io`
+- **djpoolworld.com** (comprado en IONOS, cuenta del socio; caduca 28/11/2027, renovacion automatica). Conectado el 30/11/2026:
+  - DNS en IONOS (zona `djpoolworld.com`): 4 A `@` → `185.199.108.153`..`185.199.111.153`, 4 AAAA `@` → `2606:50c0:8000::153`..`8003::153`, CNAME `www` → `failsgamergt-arch.github.io`. Los registros de correo de IONOS (MX, SPF, DKIM, DMARC, autodiscover) se dejaron como estaban.
+  - GitHub Pages: archivo `CNAME` (`djpoolworld.com`) en el repo de la web, certificado aprobado para `djpoolworld.com` y `www`, HTTPS obligatorio. `failsgamergt-arch.github.io/...` redirige (301) al dominio, tambien `/dpw-data/`.
+  - dpw-data (project site) se sirve en `djpoolworld.com/dpw-data/` sin cambios de codigo (todo usa rutas relativas).
+  - DNS por codigo: API de IONOS `https://api.hosting.ionos.com/dns/v1` con cabecera `X-API-Key: <prefijo>.<secreto>` (clave creada en developer.hosting.ionos.es; no guardarla en este archivo, es publico). El MCP de IONOS (`https://mcp.ionos.com/mcp`, token Bearer) lista dominios pero devolvio 401 en DNS.
 - Dominio `websysoluciones.es` disponible para subdominios gratis (CNAME a GitHub Pages)
 
 ## Deploy
