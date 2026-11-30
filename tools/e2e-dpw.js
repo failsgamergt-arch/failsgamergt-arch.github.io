@@ -50,6 +50,20 @@ async function fixture({ adminActive }) {
   };
 }
 
+// previews/index.json + previews/<dia>.json for one real tracklist: a valid clip on track 0 and a malicious ref on track 1
+function previewFixture(date, artist) {
+  const src = fs.readFileSync(path.join(ROOT, 'pools-tracks.js'), 'utf8');
+  const tracks = JSON.parse(src.slice(src.indexOf('= ') + 2, src.lastIndexOf(';')))[date][artist];
+  const ref = 'NTBfMzU5Mjk4NjBfZmp4SXk/ccbeff904f4207f0';
+  return {
+    url: 'https://od.lk/d/' + ref + '.mp3',
+    files: {
+      'index.json': JSON.stringify({ version: 1, days: [date] }),
+      [date + '.json']: JSON.stringify({ [artist]: { [tracks[0]]: ref, [tracks[1]]: 'javascript:alert(1)//x' } })
+    }
+  };
+}
+
 // ---------------------------------------------------------------- simulated GitHub (runs inside the page)
 function mockSource(initial) {
   return '(' + function (INITIAL) {
@@ -73,6 +87,10 @@ function mockSource(initial) {
       if (url.pathname.indexOf('/dpw-data/') !== -1 && url.host === location.host) {
         const f = url.pathname.split('/dpw-data/')[1];
         const t = s.commits[s.head].tree[f];
+        return t == null ? new Response('Not found', { status: 404 }) : new Response(t, { status: 200 });
+      }
+      if (INITIAL.previews && url.host === location.host && url.pathname.indexOf('/previews/') === 0) {
+        const t = INITIAL.previews[url.pathname.slice('/previews/'.length)];
         return t == null ? new Response('Not found', { status: 404 }) : new Response(t, { status: 200 });
       }
       if (url.host !== 'api.github.com') return realFetch(input, init);
@@ -260,13 +278,20 @@ async function main() {
     // ===== scenario 2: full flow
     console.log('Escenario 2: flujo completo');
     fx = await fixture({ adminActive: true });
-    await c.inject(mockSource({ files: fx.files, stamp: 's2' }));
+    const pv = previewFixture('2026-09-01', 'BPM SUPREME');
+    await c.inject(mockSource({ files: fx.files, stamp: 's2', previews: pv.files }));
     await c.go(BASE + 'pools.html');
     await c.waitFor('MONTHS.length > 0', 'catalogo publico');
     ok(!(await c.eval(`JSON.stringify(DATA)`)).includes('mega.nz'), 'web publica: el catalogo cargado no tiene enlaces');
     ok(await c.eval(`document.querySelectorAll('[data-action=tab]').length`) >= 2, 'web publica: se pintan las pools');
     await c.eval(`logout();showDownloadModal('BPM SUPREME','2026-09-02');true`);
     ok(await c.eval(`!document.getElementById('dl-modal-noauth').classList.contains('hidden') && !document.querySelector('#dl-modal-links a[href^="https://mega"]')`), 'sin sesion: pide iniciar sesion y no hay enlaces');
+    await c.eval(`showDownloadModal('BPM SUPREME','2026-09-01');true`);
+    await c.waitFor(`document.querySelectorAll('#dl-modal-links .pv-btn').length > 0`, 'boton de vista previa');
+    ok(JSON.stringify(await c.eval(`[...document.querySelectorAll('#dl-modal-links .pv-btn')].map(b => b.dataset.src)`)) === JSON.stringify([pv.url]),
+      'vista previa: boton solo en la cancion con trozo valido (la referencia mala se ignora)');
+    ok(await c.eval(`togglePreview(document.querySelector('#dl-modal-links .pv-btn')); document.querySelector('#dl-modal-links .pv-btn').classList.contains('playing')`), 'vista previa: al pulsar se pone a sonar');
+    ok(await c.eval(`hideDownloadModal(); !previewBtn && previewAudio.paused`), 'vista previa: se para al cerrar el modal');
     ok((await webLogin(c, 'demo', 'demo123')) !== 'OK', 'los usuarios de prueba antiguos (demo/demo123) ya no entran');
 
     await adminLogin(c, ADMIN, ADMIN_PASS);

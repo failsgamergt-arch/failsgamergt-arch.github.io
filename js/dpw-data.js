@@ -20,6 +20,10 @@
   var ARTIST_RE = /^[A-Z0-9ÁÉÍÓÚÑÜÇ][A-Z0-9ÁÉÍÓÚÑÜÇ .&+\-!]{0,39}$/;
   // Exact MEGA formats (file key 43 chars, folder key 22) so a link cut short while editing never validates.
   var MEGA_URL_RE = /^https:\/\/mega\.nz\/(file\/[A-Za-z0-9_-]{8}#[A-Za-z0-9_-]{43}|folder\/[A-Za-z0-9_-]{8}#[A-Za-z0-9_-]{22}(\/(file|folder)\/[A-Za-z0-9_-]{8})?)$/;
+  // OpenDrive direct download: https://od.lk/d/<fileId>/<file name, percent-encoded>. The name is part of the
+  // link (OpenDrive refuses /d/<fileId> alone), so it must be exactly the one OpenDrive gives.
+  var OD_URL_RE = /^https:\/\/od\.lk\/d\/[A-Za-z0-9_-]{10,64}\/[A-Za-z0-9%._~!*'()-]{1,600}$/;
+  function isLinkUrl(s) { return typeof s === 'string' && (MEGA_URL_RE.test(s) || OD_URL_RE.test(s)); }
   var MAX_NAME = 200;
   var MAX_PERIOD_DAYS = 62;
 
@@ -85,19 +89,26 @@
     return titleCase(artist) + ' ' + m[3] + ' ' + m[2] + ' ' + m[1] + ' - ' + RELEASE_SUFFIX;
   }
 
-  // Accepts current and legacy MEGA formats; returns canonical https://mega.nz/... or null.
-  function normalizeMegaUrl(input) {
+  // Accepts MEGA (current and legacy formats) and OpenDrive direct links; returns the canonical link or null.
+  function normalizeLinkUrl(input) {
     var s = String(input == null ? '' : input).trim();
     if (!s) return null;
     s = s.replace(/^http:\/\//i, 'https://').replace(/^https:\/\/(www\.)?mega\.(co\.)?nz/i, 'https://mega.nz');
+    if (/^https:\/\/od\.lk\//i.test(s)) {
+      s = s.replace(/^https:\/\/od\.lk/i, 'https://od.lk').replace(/ /g, '%20');
+      return OD_URL_RE.test(s) ? s : null;
+    }
     var legacy = /^https:\/\/mega\.nz\/#(F?)!([A-Za-z0-9_-]+)!([A-Za-z0-9_-]+)$/.exec(s);
     if (legacy) s = 'https://mega.nz/' + (legacy[1] ? 'folder' : 'file') + '/' + legacy[2] + '#' + legacy[3];
     return MEGA_URL_RE.test(s) ? s : null;
   }
 
+  // Which service a (valid) link belongs to, for labels in the web.
+  function linkHost(url) { return OD_URL_RE.test(url) ? 'OpenDrive' : 'MEGA'; }
+
   function isValidFileName(n) {
     // No links inside names either: the public catalogue must never carry one.
-    return typeof n === 'string' && n.trim().length > 0 && n.length <= MAX_NAME && !/[<>]/.test(n) && !/https?:\/\/|mega\.(nz|co\.nz|io)/i.test(n);
+    return typeof n === 'string' && n.trim().length > 0 && n.length <= MAX_NAME && !/[<>]/.test(n) && !/https?:\/\/|mega\.(nz|co\.nz|io)|od\.lk\//i.test(n);
   }
 
   // ---------------------------------------------------------------- shape
@@ -165,7 +176,7 @@
             if (f.url !== undefined) errors.push(where + ' #' + (i + 1) + ': el catalogo publico no puede llevar enlaces');
             return;
           }
-          if (typeof f.url !== 'string' || !MEGA_URL_RE.test(f.url)) errors.push(where + ' #' + (i + 1) + ': enlace MEGA no valido');
+          if (!isLinkUrl(f.url)) errors.push(where + ' #' + (i + 1) + ': enlace no valido (MEGA u OpenDrive)');
           if (local[f.url]) errors.push(where + ': enlace repetido');
           local[f.url] = true;
           if (urlSeen[f.url]) warnings.push('Enlace usado en dos sitios: ' + urlSeen[f.url] + ' y ' + where);
@@ -209,7 +220,7 @@
       Object.keys(days[date]).forEach(function (artist) {
         if (typeof artist !== 'string' || !ARTIST_RE.test(artist)) return;
         var files = (Array.isArray(days[date][artist]) ? days[date][artist] : []).filter(function (f) {
-          return f && isValidFileName(f.name) && (pub || (typeof f.url === 'string' && MEGA_URL_RE.test(f.url)));
+          return f && isValidFileName(f.name) && (pub || isLinkUrl(f.url));
         }).map(function (f) { return pub ? { name: f.name } : { name: f.name, url: f.url }; });
         if (files.length) {
           nd[artist] = files;
@@ -328,11 +339,11 @@
     rows.forEach(function (row) {
       var date = String(row.date || '').trim();
       var artist = normalizeArtistName(row.artist);
-      var url = normalizeMegaUrl(row.url);
+      var url = normalizeLinkUrl(row.url);
       var name = row.name && String(row.name).trim() ? String(row.name).trim() : (isValidDate(date) && artist ? defaultFileName(artist, date) : '');
       if (!isValidDate(date)) return skipped.push({ row: row, reason: 'Fecha no valida' });
       if (out.artists.indexOf(artist) === -1) return skipped.push({ row: row, reason: 'Artista no registrado: ' + artist });
-      if (!url) return skipped.push({ row: row, reason: 'Enlace MEGA no valido' });
+      if (!url) return skipped.push({ row: row, reason: 'Enlace no valido (MEGA u OpenDrive)' });
       if (!isValidFileName(name)) return skipped.push({ row: row, reason: 'Nombre no valido' });
       var day = out.days[date] || (out.days[date] = {});
       var files = day[artist] || (day[artist] = []);
@@ -361,11 +372,11 @@
     var current = locate(data, ref);
     var date = changes.date != null ? String(changes.date).trim() : ref.date;
     var artist = changes.artist != null ? normalizeArtistName(changes.artist) : ref.artist;
-    var url = changes.url != null ? normalizeMegaUrl(changes.url) : current.url;
+    var url = changes.url != null ? normalizeLinkUrl(changes.url) : current.url;
     var name = changes.name != null ? String(changes.name).trim() : current.name;
     if (!isValidDate(date)) throw new Error('Fecha no valida.');
     requireArtist(data, artist);
-    if (!url) throw new Error('Enlace MEGA no valido.');
+    if (!url) throw new Error('Enlace no valido (MEGA u OpenDrive).');
     if (!isValidFileName(name)) throw new Error('Nombre no valido (no puede estar vacio ni contener < >).');
     var out = clone(data);
     var moving = date !== ref.date || artist !== ref.artist;
@@ -496,10 +507,10 @@
   }
 
   return {
-    SCHEMA_VERSION: SCHEMA_VERSION, DATA_PATH: DATA_PATH, MONTH_NAMES: MONTH_NAMES, MEGA_URL_RE: MEGA_URL_RE, ARTIST_RE: ARTIST_RE,
+    SCHEMA_VERSION: SCHEMA_VERSION, DATA_PATH: DATA_PATH, MONTH_NAMES: MONTH_NAMES, MEGA_URL_RE: MEGA_URL_RE, OD_URL_RE: OD_URL_RE, ARTIST_RE: ARTIST_RE,
     esc: esc, clone: clone, isValidDate: isValidDate, todayISO: todayISO, addDays: addDays, monthOf: monthOf, monthLabel: monthLabel,
     formatDate: formatDate, normalizeArtistName: normalizeArtistName, artistKey: artistKey, defaultFileName: defaultFileName,
-    normalizeMegaUrl: normalizeMegaUrl, isValidFileName: isValidFileName,
+    normalizeLinkUrl: normalizeLinkUrl, normalizeMegaUrl: normalizeLinkUrl, isLinkUrl: isLinkUrl, linkHost: linkHost, isValidFileName: isValidFileName,
     emptyData: emptyData, canonicalize: canonicalize, serialize: serialize, publicView: publicView, validate: validate, assertValid: assertValid, parse: parse, sanitize: sanitize,
     listMonths: listMonths, monthDays: monthDays, getFiles: getFiles, artistUsage: artistUsage, findUrl: findUrl,
     addArtist: addArtist, renameArtist: renameArtist, removeArtist: removeArtist, addEntries: addEntries,

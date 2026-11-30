@@ -72,6 +72,27 @@ test('mega url normalisation', () => {
   assert.strictEqual(DPW.normalizeMegaUrl(URL3 + '/file/AbCdEfGh'), URL3 + '/file/AbCdEfGh');
 });
 
+test('opendrive url normalisation and validation', () => {
+  const OD = 'https://od.lk/d/NTBfMzU5MTg4MjlfWjh0YTI/Latin%20Remixes%2001%2010%202026%20-%20Dj%20Pool%20World%20%5BDPW%5D.zip';
+  assert.strictEqual(DPW.normalizeLinkUrl('  ' + OD + ' '), OD);
+  assert.strictEqual(DPW.normalizeLinkUrl('http://od.lk/d/NTBfMzU5MTg4MjlfWjh0YTI/Pack 01.zip'), 'https://od.lk/d/NTBfMzU5MTg4MjlfWjh0YTI/Pack%2001.zip', 'spaces are encoded');
+  assert.strictEqual(DPW.normalizeLinkUrl('https://od.lk/d/NTBfMzU5MTg4MjlfWjh0YTI'), null, 'link without the file name does not download');
+  assert.strictEqual(DPW.normalizeLinkUrl('https://od.lk/d/NTBfMzU5MTg4MjlfWjh0YTI/'), null);
+  assert.strictEqual(DPW.normalizeLinkUrl('https://od.lk/f/NTBfMzU5MTg4MjlfWjh0YTI'), null, 'file page link is not a download');
+  assert.strictEqual(DPW.normalizeLinkUrl('https://od.lk/d/NTBfMzU5MTg4MjlfWjh0YTI/a"onmouseover="x.zip'), null, 'quotes are rejected');
+  assert.strictEqual(DPW.normalizeLinkUrl('https://od.lk.evil.com/d/NTBfMzU5MTg4MjlfWjh0YTI/x.zip'), null);
+  assert.strictEqual(DPW.normalizeLinkUrl('https://od.lk/d/NTBfMzU5MTg4MjlfWjh0YTI/x.zip?dl=1'), null);
+  assert.strictEqual(DPW.linkHost(OD), 'OpenDrive');
+  assert.strictEqual(DPW.linkHost(URL1), 'MEGA');
+  assert.strictEqual(DPW.normalizeMegaUrl(URL1), URL1, 'old name still works');
+  let d = DPW.addArtist(DPW.emptyData(), 'LATIN REMIXES');
+  d = DPW.addEntries(d, [{ date: '2026-10-01', artist: 'LATIN REMIXES', url: OD }, { date: '2026-10-01', artist: 'LATIN REMIXES', url: URL1 }]).data;
+  assert.deepStrictEqual(DPW.getFiles(d, '2026-10-01', 'LATIN REMIXES').map(f => f.url).sort(), [OD, URL1].sort(), 'MEGA and OpenDrive links live together');
+  assert.deepStrictEqual(DPW.validate(d).errors || [], [], 'data with OpenDrive links validates');
+  assert(!DPW.serialize(DPW.publicView(d)).includes('od.lk'), 'public catalogue carries no OpenDrive link');
+  assert(!DPW.isValidFileName('pack od.lk/d/abc'), 'an OpenDrive link inside a name is rejected');
+});
+
 test('matchArtistInfo: learned names, normalised variants, fuzzy flagged', () => {
   const artists = ['THEMASHUP', 'DIGITAL MUSIC', 'LATIN REMIXES', 'BEATFREAKZ', 'CLUB KILLERS', 'DJ CITY', 'DJ CITY LATINO'];
   const data = { version: 1, artists, days: { '2026-08-08': { THEMASHUP: [{ name: 'TheMashUp - Toilet Break 08 08 2026 - Dj Pool World [DPW]', url: URL1 }] } } };
@@ -114,7 +135,7 @@ test('addEntries: defaults, skips, new artists, immutability', () => {
   assert.strictEqual(JSON.stringify(d), before, 'input must not be mutated');
   assert.strictEqual(r.added.length, 1);
   assert.strictEqual(r.added[0].name, 'Da Zone 03 09 2026 - Dj Pool World [DPW]');
-  assert.deepStrictEqual(r.skipped.map(s => s.reason), ['Ya estaba publicado en ese dia', 'Fecha no valida', 'Artista no registrado: NOPE', 'Enlace MEGA no valido']);
+  assert.deepStrictEqual(r.skipped.map(s => s.reason), ['Ya estaba publicado en ese dia', 'Fecha no valida', 'Artista no registrado: NOPE', 'Enlace no valido (MEGA u OpenDrive)']);
   assert(r.data.artists.includes('DA ZONE'));
   assert(DPW.validate(r.data).ok);
   assert.strictEqual(DPW.getFiles(base(), '2026-09-01', 'BPM SUPREME')[0].name, 'Bpm Supreme 01 09 2026 - Dj Pool World [DPW]');

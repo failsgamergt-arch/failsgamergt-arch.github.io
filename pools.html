@@ -82,6 +82,11 @@ body::after{content:'';position:fixed;inset:0;z-index:-2;background:linear-gradi
 .tracklist-toggle.open{transform:rotate(180deg)}
 .tracklist-content{max-height:0;overflow:hidden;transition:max-height .4s ease}
 .tracklist-content.open{max-height:600px;overflow-y:auto;overflow-x:auto}
+.pv-btn{width:22px;height:22px;border-radius:9999px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;color:#a1a1aa;border:1px solid #3f3f46;transition:all .15s}
+.pv-btn:hover,.pv-btn.playing{color:#fff;border-color:#d946ef;background:rgba(217,70,239,.18)}
+.pv-btn .i-pause,.pv-btn.playing .i-play{display:none}
+.pv-btn.playing .i-pause{display:block}
+.pv-btn.loading{animation:pulseNeon 1s ease-in-out infinite}
 
 /* Tab arrows */
 .tab-arrow{cursor:pointer}
@@ -662,6 +667,7 @@ function showDownloadModal(poolName, date) {
             trackList.map((t, i) =>
               '<div class="flex items-center gap-2 py-1.5 px-2 rounded text-xs text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-200 transition-colors">' +
                 '<span class="text-zinc-600 font-mono text-[10px] w-5 text-right flex-shrink-0">' + (i + 1) + '</span>' +
+                '<span class="pv-slot flex-shrink-0" data-i="' + i + '"></span>' +
                 '<svg class="w-3 h-3 text-zinc-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/></svg>' +
                 '<span class="whitespace-nowrap">' + esc(t.replace(/\.(mp3|wav)$/i, '')) + '</span>' +
               '</div>'
@@ -699,7 +705,7 @@ function showDownloadModal(poolName, date) {
           '<svg class="w-5 h-5 text-brand-neon flex-shrink-0 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10"/></svg>' +
           '<div class="flex-1 min-w-0">' +
             '<p class="text-sm font-bold text-zinc-200 truncate group-hover:text-brand-neon transition-colors">' + esc(f.name) + '</p>' +
-            '<p class="text-[10px] text-zinc-600 truncate">mega.nz</p>' +
+            '<p class="text-[10px] text-zinc-600 truncate">' + DPW.linkHost(f.url) + '</p>' +
           '</div>' +
           '<svg class="w-4 h-4 text-zinc-600 group-hover:text-brand-neon group-hover:translate-x-1 transition-all" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>' +
         '</a>'
@@ -713,10 +719,87 @@ function showDownloadModal(poolName, date) {
 
   const m = document.getElementById('download-modal');
   m.classList.remove('hidden'); m.classList.add('flex');
+  attachPreviews(poolName, date, trackList);
 }
 function hideDownloadModal() {
+  stopPreview();
   const m = document.getElementById('download-modal');
   m.classList.add('hidden'); m.classList.remove('flex');
+}
+
+// ============================================================
+// AUDIO PREVIEW (trozos de 30 s en OpenDrive: previews/index.json + previews/<dia>.json)
+// ============================================================
+// previews/<dia>.json = { "ARTISTA": { "cancion.mp3": "<FileId>/<id>" } } -> https://od.lk/d/<FileId>/<id>.mp3
+const PREVIEW_REF_RE = /^[A-Za-z0-9_-]{10,64}\/[0-9a-f]{16}$/;
+const PREVIEW_ICONS =
+  '<svg class="i-play w-2.5 h-2.5 ml-px" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 001.52.85l12-7.5a1 1 0 000-1.7l-12-7.5A1 1 0 007 4.5z"/></svg>' +
+  '<svg class="i-pause w-2.5 h-2.5" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
+let previewDays = null;            // Promise<Set<dia>>
+const previewMaps = {};            // dia -> Promise<obj|null>
+let previewAudio = null;
+let previewBtn = null;
+let previewToken = 0;
+
+function fetchJson(url) {
+  return fetch(url, { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).catch(() => null);
+}
+function loadPreviewMap(date) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return Promise.resolve(null);
+  if (!previewDays) previewDays = fetchJson('previews/index.json').then(j => new Set(j && Array.isArray(j.days) ? j.days : []));
+  return previewDays.then(days => {
+    if (!days.has(date)) return null;
+    if (!previewMaps[date]) previewMaps[date] = fetchJson('previews/' + date + '.json');
+    return previewMaps[date];
+  });
+}
+function previewUrl(map, pool, track) {
+  const byPool = map && Object.prototype.hasOwnProperty.call(map, pool) ? map[pool] : null;
+  const ref = byPool && Object.prototype.hasOwnProperty.call(byPool, track) ? byPool[track] : null;
+  return typeof ref === 'string' && PREVIEW_REF_RE.test(ref) ? 'https://od.lk/d/' + ref + '.mp3' : null;
+}
+function attachPreviews(poolName, date, trackList) {
+  const token = ++previewToken;
+  if (!trackList || !trackList.length) return;
+  loadPreviewMap(date).then(map => {
+    if (!map || token !== previewToken) return;
+    document.querySelectorAll('#dl-modal-links .pv-slot').forEach(slot => {
+      const url = previewUrl(map, poolName, trackList[Number(slot.dataset.i)]);
+      if (!url) return;
+      const playing = previewBtn && previewAudio && !previewAudio.paused && previewBtn.dataset.src === url;
+      slot.innerHTML = '<button type="button" data-action="preview" data-src="' + esc(url) + '" class="pv-btn' + (playing ? ' playing' : '') + '" title="Escuchar 30 s" aria-label="Escuchar 30 segundos">' + PREVIEW_ICONS + '</button>';
+      if (playing) previewBtn = slot.firstChild;
+    });
+  });
+}
+function setPreviewState(btn, state) {
+  if (!btn) return;
+  btn.classList.toggle('playing', state === 'playing' || state === 'loading');
+  btn.classList.toggle('loading', state === 'loading');
+}
+function stopPreview() {
+  if (previewAudio) previewAudio.pause();
+  setPreviewState(previewBtn, 'stopped');
+  previewBtn = null;
+}
+function togglePreview(btn) {
+  const src = btn.dataset.src;
+  if (!src || !/^https:\/\/od\.lk\/d\//.test(src)) return;
+  if (!previewAudio) {
+    previewAudio = new Audio();
+    previewAudio.preload = 'none';
+    previewAudio.addEventListener('playing', () => setPreviewState(previewBtn, 'playing'));
+    previewAudio.addEventListener('waiting', () => setPreviewState(previewBtn, 'loading'));
+    previewAudio.addEventListener('ended', stopPreview);
+    previewAudio.addEventListener('error', stopPreview);
+  }
+  const same = previewBtn === btn || (previewBtn && previewBtn.dataset.src === src);
+  if (same && !previewAudio.paused) { stopPreview(); return; }
+  stopPreview();
+  previewBtn = btn;
+  if (previewAudio.src !== src) previewAudio.src = src;
+  setPreviewState(btn, 'loading');
+  previewAudio.play().catch(stopPreview);
 }
 
 // ============================================================
@@ -799,6 +882,7 @@ document.addEventListener('click', (e) => {
   else if (action === 'download') showDownloadModal(el.dataset.pool, el.dataset.date);
   else if (action === 'search-hit') { hideSearchResults(); showDownloadModal(el.dataset.pool, el.dataset.date); }
   else if (action === 'reload') window.location.reload();
+  else if (action === 'preview') togglePreview(el);
 });
 
 function closeMobileNav() {

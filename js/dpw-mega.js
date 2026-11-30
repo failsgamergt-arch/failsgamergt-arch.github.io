@@ -1,4 +1,4 @@
-/* Reads the public file name/size of a MEGA file link (to pre-fill artist + day in the admin upload).
+/* Reads the public file name/size of a MEGA file link (or the name inside an OpenDrive direct link) (to pre-fill artist + day in the admin upload).
  * Only file links; folder links return null. Never required: failures fall back to manual input. */
 (function (root) {
   'use strict';
@@ -27,7 +27,16 @@
     }).then(function (buf) { return new Uint8Array(buf); });
   }
 
+  // OpenDrive direct links carry the file name in the path: no network needed.
+  function resolveOpenDrive(url) {
+    var m = /^https:\/\/od\.lk\/d\/[A-Za-z0-9_-]+\/([^/?#]+)$/.exec(url);
+    if (!m) return null;
+    try { return { name: decodeURIComponent(m[1]), size: 0 }; } catch (e) { return null; }
+  }
+
   function resolve(url) {
+    var od = resolveOpenDrive(String(url || '').trim());
+    if (od) return Promise.resolve(od);
     var m = /^https:\/\/mega\.nz\/file\/([A-Za-z0-9_-]+)#([A-Za-z0-9_-]{43})$/.exec(String(url || '').trim());
     if (!m || !root.crypto || !root.crypto.subtle) return Promise.resolve(null);
     var full = b64urlToBytes(m[2]);

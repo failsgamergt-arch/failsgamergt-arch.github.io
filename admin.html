@@ -161,19 +161,19 @@ input.inp::placeholder,textarea.inp::placeholder{color:#52525b}
 
     <div class="card p-5 sm:p-6">
       <div class="flex items-center justify-between flex-wrap gap-3 mb-1">
-        <h2 class="text-sm font-black tracking-widest text-white"><span class="text-brand-neon">2 ·</span> ARTISTAS Y ENLACES MEGA</h2>
+        <h2 class="text-sm font-black tracking-widest text-white"><span class="text-brand-neon">2 ·</span> ARTISTAS Y ENLACES</h2>
         <div class="flex gap-2">
           <button class="btn btn-ghost" data-action="toggle-paste">PEGADO RAPIDO</button>
           <button class="btn btn-ghost" data-action="artist-new">+ NUEVO ARTISTA</button>
         </div>
       </div>
-      <p class="text-xs text-zinc-500 mb-4">En cada dia pulsa los artistas que subes y pega su enlace de MEGA. El nombre del archivo se rellena solo.</p>
+      <p class="text-xs text-zinc-500 mb-4">En cada dia pulsa los artistas que subes y pega su enlace (MEGA u OpenDrive). El nombre del archivo se rellena solo.</p>
       <div id="paste-box" class="hidden mb-5 rounded-xl border border-fuchsia-500/30 bg-fuchsia-500/5 p-4">
         <label class="lbl" for="paste-input">PEGA VARIOS ENLACES (UNO POR LINEA)</label>
-        <textarea id="paste-input" rows="5" class="inp font-mono text-xs" placeholder="https://mega.nz/file/XXXXXXXX#YYYYYYYY..."></textarea>
+        <textarea id="paste-input" rows="5" class="inp font-mono text-xs" placeholder="https://mega.nz/file/XXXXXXXX#YYYYYYYY...  o  https://od.lk/d/XXXXXXXX/Nombre%20del%20pack.zip"></textarea>
         <div class="flex items-center gap-3 mt-3">
           <button class="btn btn-primary" data-action="paste-detect">DETECTAR DIA Y ARTISTA</button>
-          <p class="text-[11px] text-zinc-500" id="paste-status">Lee el nombre del archivo en MEGA (ej. "Bpm Supreme 03 08 2026") y lo coloca en su dia y artista.</p>
+          <p class="text-[11px] text-zinc-500" id="paste-status">Lee el nombre del archivo (ej. "Bpm Supreme 03 08 2026") y lo coloca en su dia y artista.</p>
         </div>
       </div>
       <div id="day-blocks" class="space-y-3"></div>
@@ -349,7 +349,7 @@ input.inp::placeholder,textarea.inp::placeholder{color:#52525b}
   <div class="grid grid-cols-2 gap-4">
     <div><label class="lbl" for="e-date">DIA</label><input type="date" id="e-date" class="inp"></div>
     <div><label class="lbl" for="e-artist">ARTISTA</label><select id="e-artist" class="inp"></select></div>
-    <div class="col-span-2"><label class="lbl" for="e-url">ENLACE MEGA</label><input id="e-url" class="inp font-mono text-xs" placeholder="https://mega.nz/file/...#..."></div>
+    <div class="col-span-2"><label class="lbl" for="e-url">ENLACE (MEGA U OPENDRIVE)</label><input id="e-url" class="inp font-mono text-xs" placeholder="https://mega.nz/file/...#...  o  https://od.lk/d/..."></div>
     <div class="col-span-2"><label class="lbl" for="e-name">NOMBRE DEL ARCHIVO</label><input id="e-name" class="inp" maxlength="200" placeholder="Se genera solo si lo dejas vacio"></div>
   </div>
   <p class="text-xs text-red-400 mt-3 hidden whitespace-pre-line" id="entry-error"></p>
@@ -919,13 +919,13 @@ function draftDays() {
 }
 
 function rowStatus(r) {
-  const url = DPW.normalizeMegaUrl(r.url);
+  const url = DPW.normalizeLinkUrl(r.url);
   if (!r.url.trim()) return { ok: false, empty: true, msg: 'Falta el enlace' };
-  if (!url) return { ok: false, msg: 'Enlace MEGA incompleto o no valido' };
+  if (!url) return { ok: false, msg: 'Enlace incompleto o no valido (MEGA u OpenDrive)' };
   if (!r.artist || !allArtists().includes(r.artist)) return { ok: false, msg: 'Elige artista' };
   if (!DPW.isValidDate(r.date)) return { ok: false, msg: 'Dia no valido' };
   if (r.name && !DPW.isValidFileName(r.name)) return { ok: false, msg: 'Nombre no valido' };
-  const dupDraft = DRAFT.rows.find(o => o.id < r.id && DPW.normalizeMegaUrl(o.url) === url);
+  const dupDraft = DRAFT.rows.find(o => o.id < r.id && DPW.normalizeLinkUrl(o.url) === url);
   if (dupDraft) return { ok: false, msg: 'Enlace repetido en el borrador' };
   const published = DPW.findUrl(STATE.data, url)[0];
   if (published) return { ok: false, msg: 'Ya publicado el ' + DPW.formatDate(published.date) + ' en ' + published.artist };
@@ -958,7 +958,7 @@ function restoreFocus(f) {
   if (!el) return;
   const row = DRAFT.rows.find(r => r.id === +f.id);
   const committed = row ? String(row[f.field] || '') : '';
-  if (el.tagName === 'INPUT' && f.value !== committed && DPW.normalizeMegaUrl(f.value) !== committed) el.value = f.value;
+  if (el.tagName === 'INPUT' && f.value !== committed && DPW.normalizeLinkUrl(f.value) !== committed) el.value = f.value;
   el.focus();
   try { if (el.tagName === 'INPUT' && f.start != null) el.setSelectionRange(f.start, f.end); } catch (e) { /* not a text input */ }
 }
@@ -1005,7 +1005,7 @@ function renderDayBlocks() {
 function rowHtml(r, artists, days) {
   const st = rowStatus(r);
   const placeholderName = r.artist && DPW.isValidDate(r.date) ? DPW.defaultFileName(r.artist, r.date) : 'Nombre del archivo';
-  const hint = resolving[r.id] ? '<span class="text-zinc-400">Leyendo MEGA...</span>'
+  const hint = resolving[r.id] ? '<span class="text-zinc-400">Leyendo el enlace...</span>'
     : (r.hint ? '<span class="text-amber-400">' + esc(r.hint) + '</span>' : '');
   return '<div class="rounded-lg border border-zinc-800 bg-[#0c0c10] p-3" data-row="' + r.id + '">' +
     '<div class="grid grid-cols-1 md:grid-cols-[130px_180px_1fr_auto] gap-2 items-start">' +
@@ -1013,7 +1013,7 @@ function rowHtml(r, artists, days) {
         days.map(d => '<option ' + (d === r.date ? 'selected' : '') + ' value="' + d + '">' + DPW.formatDate(d) + '</option>').join('') + '</select>' +
       '<select class="inp" data-field="artist" data-id="' + r.id + '"><option value="">— Artista —</option>' +
         artists.map(a => '<option ' + (a === r.artist ? 'selected' : '') + ' value="' + esc(a) + '">' + esc(a) + '</option>').join('') + '</select>' +
-      '<input class="inp font-mono text-xs ' + (r.url.trim() ? (st.ok ? 'good' : 'bad') : '') + '" data-field="url" data-id="' + r.id + '" value="' + esc(r.url) + '" placeholder="Pega aqui el enlace de MEGA" spellcheck="false">' +
+      '<input class="inp font-mono text-xs ' + (r.url.trim() ? (st.ok ? 'good' : 'bad') : '') + '" data-field="url" data-id="' + r.id + '" value="' + esc(r.url) + '" placeholder="Pega aqui el enlace (MEGA u OpenDrive)" spellcheck="false">' +
       '<button class="btn btn-danger" data-action="row-del" data-id="' + r.id + '" title="Quitar">✕</button>' +
     '</div>' +
     '<div class="grid grid-cols-1 md:grid-cols-[318px_1fr] gap-2 mt-2 items-center">' +
@@ -1064,7 +1064,7 @@ function onRowChange(id, field, value) {
   const r = DRAFT.rows.find(x => x.id === id);
   if (!r) return;
   if (field === 'url') {
-    const next = DPW.normalizeMegaUrl(value) || value.trim();
+    const next = DPW.normalizeLinkUrl(value) || value.trim();
     if (next !== r.url) {
       r.hint = '';
       // A name read from the previous link belongs to that file, not to the new one.
@@ -1077,7 +1077,7 @@ function onRowChange(id, field, value) {
     if (field === 'date' || field === 'artist') r.hint = '';
   }
   saveDraft();
-  if (field === 'url' && DPW.normalizeMegaUrl(value)) autoFill(r);
+  if (field === 'url' && DPW.normalizeLinkUrl(value)) autoFill(r);
   renderUpload();
 }
 
@@ -1085,7 +1085,7 @@ function cleanMegaName(n) { return String(n).replace(/\.(zip|rar|7z)$/i, '').rep
 
 // Reads the MEGA file name to fill the name (and artist when missing) and flags anything that doesn't match.
 async function autoFill(r) {
-  if (!/\/file\//.test(r.url)) return;
+  if (!/\/file\/|^https:\/\/od\.lk\/d\//.test(r.url)) return;
   const url = r.url;
   if (resolving[r.id] === url) return;
   resolving[r.id] = url;
@@ -1113,14 +1113,14 @@ async function autoFill(r) {
 
 async function pasteDetect() {
   const lines = $('paste-input').value.split(/[\s,]+/).map(s => s.trim()).filter(Boolean);
-  const urls = [...new Set(lines.map(l => DPW.normalizeMegaUrl(l)).filter(Boolean))];
-  if (!urls.length) { toast('No he encontrado enlaces de MEGA validos.', 'err'); return; }
-  $('paste-status').textContent = 'Leyendo ' + urls.length + ' enlace(s) en MEGA...';
+  const urls = [...new Set(lines.map(l => DPW.normalizeLinkUrl(l)).filter(Boolean))];
+  if (!urls.length) { toast('No he encontrado enlaces validos de MEGA u OpenDrive.', 'err'); return; }
+  $('paste-status').textContent = 'Leyendo ' + urls.length + ' enlace(s)...';
   const fallbackDate = DPW.periodDays(DRAFT.start, DRAFT.period, DRAFT.end)[0] || DPW.todayISO();
   let placed = 0, manual = 0, skipped = 0;
   const infos = await Promise.all(urls.map(u => DPWMega.resolve(u)));
   urls.forEach((url, i) => {
-    if (DRAFT.rows.some(r => DPW.normalizeMegaUrl(r.url) === url)) { skipped++; return; }
+    if (DRAFT.rows.some(r => DPW.normalizeLinkUrl(r.url) === url)) { skipped++; return; }
     const info = infos[i];
     let date = fallbackDate, artist = '', name = '', dated = false, exact = false, prefix = '';
     if (info && info.name) {
@@ -1136,7 +1136,7 @@ async function pasteDetect() {
     const row = addRow(date, artist, url, name);
     if (info && artist && dated && exact) { placed++; return; }
     manual++;
-    row.hint = !info ? 'No se pudo leer el nombre en MEGA: revisa dia y artista.'
+    row.hint = !info ? 'No se pudo leer el nombre del archivo: revisa dia y artista.'
       : !artist ? 'No reconozco el artista de "' + name + '": eligelo (o crealo con + NUEVO ARTISTA).'
       : !exact ? 'Artista elegido por parecido con "' + prefix + '": revisalo o crea el artista.'
       : 'El nombre "' + name + '" no trae fecha completa: lo he puesto el ' + DPW.formatDate(date) + ', revisalo.';
@@ -1163,7 +1163,7 @@ async function publishDraft() {
     days.slice().reverse().map(d => '<p class="text-xs"><b class="text-white">' + DPW.formatDate(d) + '</b> · ' + ready.filter(r => r.date === d).map(r => esc(r.artist)).join(', ') + '</p>').join(''),
     'PUBLICAR');
   if (!ok) return;
-  const rows = ready.map(r => ({ date: r.date, artist: r.artist, url: DPW.normalizeMegaUrl(r.url), name: r.name }));
+  const rows = ready.map(r => ({ date: r.date, artist: r.artist, url: DPW.normalizeLinkUrl(r.url), name: r.name }));
   const usedNew = DRAFT.newArtists.filter(a => rows.some(r => r.artist === a));
   let report = null;
   const label = days.length === 1 ? DPW.formatDate(days[0]) : DPW.formatDate(days[0]) + ' - ' + DPW.formatDate(days[days.length - 1]);
@@ -1174,7 +1174,7 @@ async function publishDraft() {
   }, 'subir ' + rows.length + ' pool(s) ' + label, 'PUBLICANDO ' + rows.length + ' ENLACE(S)...');
   if (!res) return;
   const publishedUrls = new Set(report.added.map(a => a.url));
-  DRAFT.rows = DRAFT.rows.filter(r => !publishedUrls.has(DPW.normalizeMegaUrl(r.url)));
+  DRAFT.rows = DRAFT.rows.filter(r => !publishedUrls.has(DPW.normalizeLinkUrl(r.url)));
   DRAFT.newArtists = DRAFT.newArtists.filter(a => !usedNew.includes(a));
   saveDraft();
   renderUpload();
@@ -1270,8 +1270,8 @@ function openEntryModal(mode, date, artist, url) {
 }
 
 async function saveEntry() {
-  const date = $('e-date').value, artist = $('e-artist').value, url = DPW.normalizeMegaUrl($('e-url').value), name = $('e-name').value.trim();
-  const err = !DPW.isValidDate(date) ? 'Elige un dia.' : !artist ? 'Elige un artista.' : !url ? 'El enlace de MEGA no es valido o esta incompleto.' : (name && !DPW.isValidFileName(name)) ? 'El nombre no puede contener < >.' : '';
+  const date = $('e-date').value, artist = $('e-artist').value, url = DPW.normalizeLinkUrl($('e-url').value), name = $('e-name').value.trim();
+  const err = !DPW.isValidDate(date) ? 'Elige un dia.' : !artist ? 'Elige un artista.' : !url ? 'El enlace no es valido o esta incompleto (MEGA u OpenDrive).' : (name && !DPW.isValidFileName(name)) ? 'El nombre no puede contener < >.' : '';
   if (err) { showError('entry-error', err); return; }
   const ref = editRef;
   let res;
@@ -1590,7 +1590,7 @@ document.addEventListener('input', e => {
   if (t.dataset.field === 'url' && t.dataset.id) {
     if (/^(insertText|insertCompositionText|delete|insertLineBreak|historyUndo|historyRedo)/.test(e.inputType || '')) return;
     const row = DRAFT.rows.find(r => r.id === +t.dataset.id);
-    const url = DPW.normalizeMegaUrl(t.value);
+    const url = DPW.normalizeLinkUrl(t.value);
     if (row && url && url !== row.url) onRowChange(row.id, 'url', t.value);
   }
 });
