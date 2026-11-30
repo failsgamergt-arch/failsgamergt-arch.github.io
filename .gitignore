@@ -1,1 +1,6 @@
 dpw-data/
+
+# Notas privadas (contraseñas, rutas del PC): solo en local, nunca en el repo publico
+CLAUDE.md
+.env
+.env.*
