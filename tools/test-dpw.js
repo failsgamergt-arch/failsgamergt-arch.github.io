@@ -76,6 +76,8 @@ test('opendrive url normalisation and validation', () => {
   const OD = 'https://od.lk/d/NTBfMzU5MTg4MjlfWjh0YTI/Latin%20Remixes%2001%2010%202026%20-%20Dj%20Pool%20World%20%5BDPW%5D.zip';
   assert.strictEqual(DPW.normalizeLinkUrl('  ' + OD + ' '), OD);
   assert.strictEqual(DPW.normalizeLinkUrl('http://od.lk/d/NTBfMzU5MTg4MjlfWjh0YTI/Pack 01.zip'), 'https://od.lk/d/NTBfMzU5MTg4MjlfWjh0YTI/Pack%2001.zip', 'spaces are encoded');
+  assert.strictEqual(DPW.normalizeLinkUrl('https://od.lk/d/NTBfMzU5MTg4MjlfWjh0YTI/Latin Remixes 01 10 2026 - Dj Pool World [DPW].zip'), OD, 'raw copied name is encoded like OpenDrive does');
+  assert.strictEqual(DPW.normalizeLinkUrl('https://od.lk/d/NTBfMzU5MTg4MjlfWjh0YTI/Pack%20(1).zip'), 'https://od.lk/d/NTBfMzU5MTg4MjlfWjh0YTI/Pack%20%281%29.zip', 'already encoded is not double encoded');
   assert.strictEqual(DPW.normalizeLinkUrl('https://od.lk/d/NTBfMzU5MTg4MjlfWjh0YTI'), null, 'link without the file name does not download');
   assert.strictEqual(DPW.normalizeLinkUrl('https://od.lk/d/NTBfMzU5MTg4MjlfWjh0YTI/'), null);
   assert.strictEqual(DPW.normalizeLinkUrl('https://od.lk/f/NTBfMzU5MTg4MjlfWjh0YTI'), null, 'file page link is not a download');

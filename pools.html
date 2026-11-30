@@ -740,6 +740,7 @@ const previewMaps = {};            // dia -> Promise<obj|null>
 let previewAudio = null;
 let previewBtn = null;
 let previewToken = 0;
+let previewPlayToken = 0;
 
 function fetchJson(url) {
   return fetch(url, { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).catch(() => null);
@@ -799,7 +800,11 @@ function togglePreview(btn) {
   previewBtn = btn;
   if (previewAudio.src !== src) previewAudio.src = src;
   setPreviewState(btn, 'loading');
-  previewAudio.play().catch(stopPreview);
+  // Switching tracks while one is loading rejects the old play() with AbortError: only the current play may stop.
+  const token = ++previewPlayToken;
+  previewAudio.play().catch(err => {
+    if (token === previewPlayToken && (!err || err.name !== 'AbortError')) stopPreview();
+  });
 }
 
 // ============================================================

@@ -95,7 +95,12 @@
     if (!s) return null;
     s = s.replace(/^http:\/\//i, 'https://').replace(/^https:\/\/(www\.)?mega\.(co\.)?nz/i, 'https://mega.nz');
     if (/^https:\/\/od\.lk\//i.test(s)) {
-      s = s.replace(/^https:\/\/od\.lk/i, 'https://od.lk').replace(/ /g, '%20');
+      // Re-encode the name the same way OpenDrive does, so a link copied with raw spaces or [ ] still works.
+      var od = /^https:\/\/od\.lk\/d\/([A-Za-z0-9_-]{10,64})\/(.+)$/i.exec(s);
+      if (!od || /["<>?#\\\t\r\n]/.test(od[2])) return null;
+      var name;
+      try { name = decodeURIComponent(od[2]); } catch (e) { name = od[2]; }
+      s = 'https://od.lk/d/' + od[1] + '/' + encodeURIComponent(name).replace(/[!'()*]/g, function (c) { return '%' + c.charCodeAt(0).toString(16).toUpperCase(); });
       return OD_URL_RE.test(s) ? s : null;
     }
     var legacy = /^https:\/\/mega\.nz\/#(F?)!([A-Za-z0-9_-]+)!([A-Za-z0-9_-]+)$/.exec(s);

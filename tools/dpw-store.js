@@ -113,7 +113,7 @@ async function open() {
   const snap = snapshot();
   if (!snap.keys || !snap.encText) throw new Error('Los enlaces todavia no estan cifrados: ejecuta primero "node tools/pools-cli.js migrate".');
   const ck = await contentKey(snap.keys);
-  if (snap.poolsText && /mega\.nz/i.test(snap.poolsText)) console.warn('AVISO: pools.json publico contiene enlaces (lo escribio una herramienta antigua). Se corrige al guardar el proximo cambio.');
+  if (snap.poolsText && /mega\.nz|od\.lk\//i.test(snap.poolsText)) console.warn('AVISO: pools.json publico contiene enlaces (lo escribio una herramienta antigua). Se corrige al guardar el proximo cambio.');
   const data = DPW.parse(await DPWKeys.decryptPools(snap.keys, ck, JSON.parse(snap.encText)));
   async function save(next, message) {
     const touched = DPW.touch(next);

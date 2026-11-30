@@ -90,7 +90,7 @@ const commands = {
   async validate(args) {
     if (!args.file) {
       const s = store.snapshot();
-      if (s.poolsText && /mega\.nz/i.test(s.poolsText)) { console.error('ERROR: pools.json publico contiene enlaces. Arreglo: node tools/pools-cli.js repair-public'); process.exitCode = 1; }
+      if (s.poolsText && /mega\.nz|od\.lk\//i.test(s.poolsText)) { console.error('ERROR: pools.json publico contiene enlaces. Arreglo: node tools/pools-cli.js repair-public'); process.exitCode = 1; }
     }
     const d = await load();
     const r = DPW.validate(d);

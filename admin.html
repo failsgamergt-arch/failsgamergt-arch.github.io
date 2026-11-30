@@ -1112,7 +1112,14 @@ async function autoFill(r) {
 }
 
 async function pasteDetect() {
-  const lines = $('paste-input').value.split(/[\s,]+/).map(s => s.trim()).filter(Boolean);
+  // Each link starts a new piece. OpenDrive names can carry spaces, so an od.lk piece runs to the end of its line.
+  const lines = [];
+  $('paste-input').value.split(/\r?\n/).forEach(line => {
+    line.split(/(?=https?:\/\/)/i).forEach(part => {
+      if (/^https?:\/\/od\.lk\//i.test(part)) lines.push(part.trim().replace(/[\s,]+$/, ''));
+      else part.split(/[\s,]+/).forEach(s => { if (s.trim()) lines.push(s.trim()); });
+    });
+  });
   const urls = [...new Set(lines.map(l => DPW.normalizeLinkUrl(l)).filter(Boolean))];
   if (!urls.length) { toast('No he encontrado enlaces validos de MEGA u OpenDrive.', 'err'); return; }
   $('paste-status').textContent = 'Leyendo ' + urls.length + ' enlace(s)...';
