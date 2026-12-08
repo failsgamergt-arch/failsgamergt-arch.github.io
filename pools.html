@@ -40,7 +40,10 @@ tailwind.config = {
 .card-hover{transition:all .35s cubic-bezier(.4,0,.2,1)}
 .card-hover:hover{transform:translateY(-4px);box-shadow:0 0 25px rgba(37,99,235,.2)}
 .tab-glow{transition:all .2s ease}
-.tab-glow:hover{text-shadow:0 0 8px rgba(37,99,235,.4)}
+.tab-glow:hover{text-shadow:0 0 8px rgba(37,99,235,.4);border-color:rgba(96,165,250,.7);box-shadow:0 0 10px rgba(59,130,246,.45),inset 0 0 8px rgba(59,130,246,.15)}
+/* Resplandor neon alrededor de la caratula del artista al pasar el raton (estilo tarjeta iluminada) */
+.pool-card-inner.artist-glow{transition:transform .3s ease,box-shadow .3s ease,opacity .3s ease}
+.pool-card-inner.artist-glow:hover{box-shadow:0 0 0 2px rgba(96,165,250,1),0 0 22px 6px rgba(59,130,246,.75),0 0 50px 16px rgba(37,99,235,.4),0 0 70px 22px rgba(236,72,153,.12)}
 .download-btn{position:relative;overflow:hidden;transition:all .3s ease}
 .download-btn::before{content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(37,99,235,.1),transparent);transition:left .5s ease}
 .download-btn:hover::before{left:100%}
@@ -1089,7 +1092,7 @@ function renderSections(dates) {
         '</div>' +
         '<div class="mt-4 py-6 sm:py-8 px-4 flex flex-col items-center justify-center" id="display-' + idx + '">' +
           '<div class="pool-card-wrapper">' +
-            '<div class="w-48 h-48 sm:w-56 sm:h-56 ' + card.bg + ' rounded-lg shadow-2xl flex flex-col items-center justify-center p-4 pool-card-inner hover:scale-105 transition-transform duration-300 fade-scale" id="card-' + idx + '">' + card.html + '</div>' +
+            '<div class="w-48 h-48 sm:w-56 sm:h-56 ' + card.bg + ' rounded-xl shadow-2xl flex flex-col items-center justify-center p-4 pool-card-inner artist-glow hover:scale-105 fade-scale" id="card-' + idx + '">' + card.html + '</div>' +
           '</div>' +
           '<div class="mt-7">' +
             '<button type="button" data-action="download" data-pool="' + esc(first) + '" data-date="' + dt.date + '" class="download-btn inline-flex items-center gap-2.5 text-sm sm:text-base font-black tracking-widest uppercase text-white px-6 py-3 rounded-lg border border-zinc-600 bg-black/40 backdrop-blur-sm hover:border-brand-neon/50 group transition-all duration-300" id="dlbtn-' + idx + '">' +
@@ -1149,10 +1152,12 @@ function handleTab(tab) {
   cardEl.style.transform = 'scale(0.88) rotateY(8deg)';
 
   setTimeout(() => {
-    cardEl.className = 'w-48 h-48 sm:w-56 sm:h-56 ' + data.bg + ' rounded-lg shadow-2xl flex flex-col items-center justify-center p-4 pool-card-inner hover:scale-105 transition-transform duration-300';
+    cardEl.className = 'w-48 h-48 sm:w-56 sm:h-56 ' + data.bg + ' rounded-xl shadow-2xl flex flex-col items-center justify-center p-4 pool-card-inner artist-glow hover:scale-105';
     cardEl.innerHTML = data.html;
     cardEl.style.opacity = '1';
     cardEl.style.transform = 'scale(1) rotateY(0)';
+    // al acabar el giro se quita el transform en linea para que vuelva a funcionar el zoom del hover
+    setTimeout(() => { cardEl.style.transform = ''; }, 320);
   }, 150);
 
   document.getElementById('dlbtn-' + idx).dataset.pool = pool;
