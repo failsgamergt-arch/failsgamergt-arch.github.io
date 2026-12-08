@@ -153,6 +153,34 @@ async function syncKeys(ids) {
   return { waiting, granted: grant };
 }
 
+// Creates several subscribers in ONE commit of keys.json (same result as "+ NUEVO" in admin.html, one by one).
+// list: [{ user, password, exp: 'YYYY-MM-DD', email, note }]. mkB64 = admin vault master key (DPWVault.unlock), needed
+// to seal the names/e-mails in `meta`. Without it (dry run) everything is checked but nothing is written.
+// Adding members does not change the content key, so pools.enc stays as it is.
+async function addMembers(list, mkB64, message) {
+  const snap = snapshot();
+  if (!snap.keys) throw new Error('Los enlaces todavia no estan cifrados.');
+  const ck = await contentKey(snap.keys);
+  const access = readAccess();
+  const DPWVault = require('../js/dpw-vault.js');
+  let keys = snap.keys;
+  const meta = mkB64 ? await DPWKeys.readMeta(keys, mkB64) : {};
+  const today = new Date().toISOString().slice(0, 10);
+  for (const m of list) {
+    const user = DPWKeys.normUser(m.user);
+    const problem = DPWKeys.userProblem(user) || DPWVault.passwordProblem(m.password, user);
+    if (problem) throw new Error(user + ': ' + problem);
+    if (access && DPWVault.hasAdmin(access, user)) throw new Error(user + ': ese nombre lo usa un administrador.');
+    if (!(m.exp > today)) throw new Error(user + ': la caducidad ' + m.exp + ' ya ha pasado.');
+    keys = (await DPWKeys.putMember(keys, ck, user, m.password, m.exp, false)).keys;
+    meta[await DPWKeys.memberId(user)] = { user, email: m.email || '', note: m.note || '', created: today };
+  }
+  if (!mkB64) return { written: false, total: DPWKeys.members(keys).length };
+  keys = await DPWKeys.writeMeta(keys, mkB64, meta);
+  const sha = writeFiles(snap.head, { [FILES.keys]: JSON.stringify(keys, null, 2) + '\n' }, message);
+  return { written: true, sha, total: DPWKeys.members(keys).length };
+}
+
 function readAccess() {
   const text = readAt(FILES.access, BRANCH);
   return text ? JSON.parse(text) : null;
@@ -164,4 +192,4 @@ async function repairPublic() {
   return o.save(o.data, 'cli: rehacer pools.json sin enlaces');
 }
 
-module.exports = { REPO, KEY_FILE, gh, snapshot, open, migrate, syncKeys, repairPublic, readAccess, readCliKey };
+module.exports = { REPO, KEY_FILE, gh, snapshot, open, migrate, syncKeys, addMembers, repairPublic, readAccess, readCliKey };
