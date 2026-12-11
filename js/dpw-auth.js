@@ -65,7 +65,6 @@
       if (!keys) return { ok: false, error: 'Usuario o contraseña incorrectos' };
       return root.DPWKeys.unlockMember(keys, name, pass, today()).then(function (r) {
         if (r.status === 'wrong') return { ok: false, error: 'Usuario o contraseña incorrectos' };
-        if (r.status === 'expired') return { ok: false, error: 'Tu suscripcion caduco el ' + root.DPW.formatDate(r.exp) + '. Renuevala para seguir descargando (djpoolworld@gmail.com).' };
         if (r.status === 'pending') return { ok: false, error: 'Tu cuenta se esta activando. Prueba de nuevo en unos minutos.' };
         root.DPWGitHub.clearSession();
         root.DPWGitHub.setCk(r.ck, keys.kid);

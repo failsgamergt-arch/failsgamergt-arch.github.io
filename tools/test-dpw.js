@@ -347,7 +347,11 @@ async function keysTests() {
   assert.strictEqual(pepe.ck, ck);
   assert.strictEqual((await K.unlockMember(keys, 'djpepe', 'mala', T)).status, 'wrong');
   assert.strictEqual((await K.unlockMember(keys, 'nadie', 'Pepe-Pass-2026x', T)).status, 'wrong');
-  assert.strictEqual((await K.unlockMember(keys, 'ana', 'Ana-Pass-2026yy', T)).status, 'expired');
+  // pasada la fecha sigue entrando (solo se marca como vencida); deja de entrar cuando se le quita
+  const ana = await K.unlockMember(keys, 'ana', 'Ana-Pass-2026yy', T);
+  assert.strictEqual(ana.status, 'ok');
+  assert.strictEqual(ana.expired, true);
+  assert.strictEqual(pepe.expired, false);
   assert(!JSON.stringify(keys).includes('djpepe'), 'user names are not public');
   const pepeId = await K.memberId('djpepe');
   const swapped = JSON.parse(JSON.stringify(keys));

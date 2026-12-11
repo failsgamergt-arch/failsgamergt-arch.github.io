@@ -271,7 +271,7 @@ input.inp::placeholder,textarea.inp::placeholder{color:#52525b}
     <div class="grid grid-cols-3 gap-4">
       <div class="card p-5 text-center"><p class="text-3xl font-black text-brand-neon" id="stat-total">-</p><p class="text-[10px] font-bold tracking-widest text-zinc-500 mt-1">SUSCRIPTORES</p></div>
       <div class="card p-5 text-center"><p class="text-3xl font-black text-emerald-400" id="stat-active">-</p><p class="text-[10px] font-bold tracking-widest text-zinc-500 mt-1">ACTIVOS</p></div>
-      <div class="card p-5 text-center"><p class="text-3xl font-black text-red-400" id="stat-inactive">-</p><p class="text-[10px] font-bold tracking-widest text-zinc-500 mt-1">CADUCADOS</p></div>
+      <div class="card p-5 text-center"><p class="text-3xl font-black text-red-400" id="stat-inactive">-</p><p class="text-[10px] font-bold tracking-widest text-zinc-500 mt-1">VENCIDOS</p></div>
     </div>
     <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
       <div>
@@ -303,7 +303,7 @@ input.inp::placeholder,textarea.inp::placeholder{color:#52525b}
       </div>
       <div id="empty-state" class="hidden text-center py-12"><p class="text-zinc-500 text-sm font-bold" id="empty-text">No hay suscriptores</p></div>
     </div>
-    <p class="text-[11px] text-zinc-500 leading-relaxed">Al <b class="text-zinc-300">quitar</b> a alguien se cambia la clave de los enlaces: esa persona deja de poder verlos y los demas siguen entrando igual (si tenian la web abierta, solo tendran que volver a iniciar sesion). Los caducados no pueden entrar, pero conviene quitarlos con el boton QUITAR CADUCADOS.</p>
+    <p class="text-[11px] text-zinc-500 leading-relaxed">Al <b class="text-zinc-300">quitar</b> a alguien se cambia la clave de los enlaces: esa persona deja de poder verlos y los demas siguen entrando igual (si tenian la web abierta, solo tendran que volver a iniciar sesion). Cuando pasa la fecha, la suscripcion sale como <b class="text-zinc-300">vencida</b> pero <b class="text-zinc-300">no se desactiva sola</b>: sigue entrando hasta que la renueves o la quites (QUITAR o QUITAR VENCIDOS).</p>
   </section>
 </main>
 
@@ -369,6 +369,7 @@ input.inp::placeholder,textarea.inp::placeholder{color:#52525b}
     <div id="mm-info-box" class="grid grid-cols-2 gap-3">
       <div><label class="lbl" for="mm-email">EMAIL (OPCIONAL)</label><input id="mm-email" class="inp" type="email" maxlength="120"></div>
       <div><label class="lbl" for="mm-exp">ACTIVA HASTA</label><input id="mm-exp" class="inp" type="date"></div>
+      <div class="col-span-2 flex flex-wrap gap-1.5" id="mm-periods"></div>
       <div class="col-span-2"><label class="lbl" for="mm-note">NOTA (OPCIONAL, SOLO LA VEIS LOS ADMINS)</label><input id="mm-note" class="inp" maxlength="200" placeholder="ej. pago PayPal 11/11/2026"></div>
     </div>
     <div>
@@ -380,6 +381,23 @@ input.inp::placeholder,textarea.inp::placeholder{color:#52525b}
   <div class="flex gap-3 mt-6">
     <button class="btn btn-primary flex-1 py-3" data-action="member-save" id="mm-save">CREAR</button>
     <button class="btn btn-ghost flex-1 py-3" data-action="modal-close" data-modal="member-modal">CANCELAR</button>
+  </div>
+</div>
+</div>
+
+<!-- RENEW A SUBSCRIBER: +1 semana / +1 mes / ... / fecha a mano -->
+<div class="fixed inset-0 z-[100] hidden items-center justify-center modal-backdrop" id="renew-modal">
+<div class="modal-content card p-7 w-full max-w-md mx-4 shadow-2xl">
+  <h3 class="text-base font-black tracking-wider text-brand-neon mb-1" id="rn-title">RENOVAR</h3>
+  <p class="text-xs text-zinc-400 mb-5" id="rn-now"></p>
+  <p class="lbl">AMPLIAR</p>
+  <div class="flex flex-wrap gap-1.5 mb-5" id="rn-periods"></div>
+  <label class="lbl" for="rn-exp">ACTIVA HASTA (PERSONALIZADO: ELIGE LA FECHA QUE QUIERAS)</label>
+  <input id="rn-exp" class="inp" type="date">
+  <p class="text-xs text-red-400 mt-3 hidden" id="rn-error"></p>
+  <div class="flex gap-3 mt-6">
+    <button class="btn btn-primary flex-1 py-3" data-action="renew-save">RENOVAR</button>
+    <button class="btn btn-ghost flex-1 py-3" data-action="modal-close" data-modal="renew-modal">CANCELAR</button>
   </div>
 </div>
 </div>
@@ -599,12 +617,37 @@ async function ensureKeyAccess() {
 let MEMBERS = { list: [], loaded: false, error: '' };
 let memberEdit = null; // null = new, else { id, user }
 
-function plusOneYear(from) {
+// Se renueva desde la fecha que tenga (si aun no ha llegado) o desde hoy.
+function renewBase(from) {
   const today = DPW.todayISO();
-  const base = from && from > today ? from : today;
+  return from && from > today ? from : today;
+}
+// base + n semanas/meses/años ('w' | 'm' | 'y'); 31 ene + 1 mes = 28/29 feb (no se pasa de mes).
+function addPeriod(base, n, unit) {
   const d = new Date(base + 'T12:00:00Z');
-  d.setUTCFullYear(d.getUTCFullYear() + 1);
+  if (unit === 'w') {
+    d.setUTCDate(d.getUTCDate() + 7 * n);
+  } else {
+    const day = d.getUTCDate();
+    d.setUTCDate(1);
+    d.setUTCMonth(d.getUTCMonth() + (unit === 'y' ? 12 * n : n));
+    const last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+    d.setUTCDate(Math.min(day, last));
+  }
   return d.toISOString().slice(0, 10);
+}
+function plusOneYear(from) { return addPeriod(renewBase(from), 1, 'y'); }
+const PERIODS = [[1, 'w', '+1 SEMANA'], [1, 'm', '+1 MES'], [3, 'm', '+3 MESES'], [6, 'm', '+6 MESES'], [1, 'y', '+1 AÑO']];
+// Botones de periodo para un campo de fecha; cada uno pone la fecha = base del campo + periodo.
+function periodChips(target) {
+  return PERIODS.map(([n, unit, label]) =>
+    '<button type="button" class="btn btn-ghost !py-1.5 !px-3 !text-[10px]" data-action="period-pick" data-target="' + target + '" data-n="' + n + '" data-unit="' + unit + '">' + label + '</button>').join('') +
+    '<button type="button" class="btn btn-ghost !py-1.5 !px-3 !text-[10px]" data-action="period-custom" data-target="' + target + '">PERSONALIZADO</button>';
+}
+function pickPeriod(btn) {
+  const input = $(btn.dataset.target);
+  input.value = addPeriod(input.dataset.base || DPW.todayISO(), Number(btn.dataset.n), btn.dataset.unit);
+  btn.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('!border-brand-neon', b === btn));
 }
 function mk() { return (DPWGitHub.session() || {}).mk; }
 
@@ -633,7 +676,7 @@ function renderMembers() {
   $('stat-active').textContent = list.length - expired.length;
   $('stat-inactive').textContent = expired.length;
   $('members-expired').innerHTML = expired.length
-    ? '<div class="rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-xs font-bold text-red-300 flex flex-wrap items-center justify-between gap-3"><span>' + expired.length + ' suscripcion(es) caducada(s): ya no pueden entrar, pero hasta que las quites (se cambia la clave) alguien que se hubiera guardado la clave podria seguir leyendo enlaces nuevos.</span><button class="btn btn-danger" data-action="members-purge">QUITAR CADUCADOS</button></div>'
+    ? '<div class="rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-xs font-bold text-red-300 flex flex-wrap items-center justify-between gap-3"><span>' + expired.length + ' suscripcion(es) vencida(s): siguen pudiendo entrar y descargar hasta que las renueves o las quites.</span><button class="btn btn-danger" data-action="members-purge">QUITAR VENCIDOS</button></div>'
     : '';
   const tbody = $('users-tbody'), empty = $('empty-state');
   if (MEMBERS.error) {
@@ -662,11 +705,11 @@ function renderMembers() {
       '</div></td>' +
       '<td class="px-5 py-4"><span class="inline-flex items-center gap-1.5 text-xs font-bold">' +
         '<span class="w-2 h-2 rounded-full bg-' + color + '-400"></span>' +
-        '<span class="text-' + color + '-400">' + (active ? 'Activa hasta ' : 'Caducada el ') + esc(DPW.formatDate(m.exp)) + '</span>' +
+        '<span class="text-' + color + '-400">' + (active ? 'Activa hasta ' : 'Vencida el ') + esc(DPW.formatDate(m.exp)) + '</span>' +
       '</span></td>' +
       '<td class="px-5 py-4 text-zinc-500 text-xs font-mono">' + esc(m.created ? DPW.formatDate(m.created) : '-') + '</td>' +
       '<td class="px-5 py-4"><div class="flex items-center justify-end gap-2 flex-wrap">' +
-        '<button class="btn btn-ghost !py-1.5" data-action="member-renew" data-id="' + esc(m.id) + '">+1 AÑO</button>' +
+        '<button class="btn btn-ghost !py-1.5" data-action="member-renew" data-id="' + esc(m.id) + '">RENOVAR</button>' +
         '<button class="btn btn-ghost !py-1.5" data-action="member-edit" data-id="' + esc(m.id) + '">EDITAR</button>' +
         '<button class="btn btn-danger !py-1.5" data-action="member-del" data-id="' + esc(m.id) + '">QUITAR</button>' +
       '</div></td></tr>';
@@ -707,6 +750,8 @@ function openMemberModal(id) {
   $('mm-email').value = m ? m.email : '';
   $('mm-note').value = m ? m.note : '';
   $('mm-exp').value = m ? m.exp : plusOneYear();
+  $('mm-exp').dataset.base = renewBase(m && m.exp);
+  $('mm-periods').innerHTML = periodChips('mm-exp');
   $('mm-pass').value = m ? '' : DPWVault.generatePassword();
   $('mm-pass').placeholder = m ? 'Vacio = no cambiarla' : '';
   showError('mm-error', '');
@@ -757,14 +802,28 @@ async function saveMember() {
   if (ok) showCredentials(user, pass, exp);
 }
 
-async function renewMember(id) {
+let renewing = null; // { id, user, exp }
+function openRenewModal(id) {
   const m = findMember(id);
   if (!m) return;
-  const exp = plusOneYear(m.exp);
-  const ok = await confirmBox('RENOVAR ' + m.user.toUpperCase(), '<p>La suscripcion quedara activa hasta el <b class="text-white">' + esc(DPW.formatDate(exp)) + '</b>.</p>', 'RENOVAR');
-  if (!ok) return;
-  if (await membersChange('RENOVANDO...', async keys => ({ keys: DPWKeys.setMemberExp(keys, id, exp) }), 'renovar ' + m.user + ' hasta ' + exp)) {
-    toast(m.user + ' renovado hasta el ' + DPW.formatDate(exp), 'ok');
+  renewing = { id: m.id, user: m.user, exp: m.exp };
+  $('rn-title').textContent = 'RENOVAR ' + m.user.toUpperCase();
+  $('rn-now').textContent = (m.exp < DPW.todayISO() ? 'Vencida el ' : 'Activa hasta el ') + DPW.formatDate(m.exp) + '. Elige cuanto ampliarla o pon la fecha que quieras.';
+  $('rn-exp').dataset.base = renewBase(m.exp);
+  $('rn-exp').value = '';
+  $('rn-periods').innerHTML = periodChips('rn-exp');
+  showError('rn-error', '');
+  openModalEl('renew-modal');
+}
+async function saveRenew() {
+  if (!renewing) return;
+  const { id, user } = renewing;
+  const exp = $('rn-exp').value;
+  if (!DPW.isValidDate(exp)) { showError('rn-error', 'Pulsa un periodo (+1 SEMANA, +1 MES...) o elige una fecha.'); return; }
+  if (exp === renewing.exp) { showError('rn-error', 'Esa ya es su fecha actual.'); return; }
+  closeModalEl('renew-modal');
+  if (await membersChange('RENOVANDO...', async keys => ({ keys: DPWKeys.setMemberExp(keys, id, exp) }), 'renovar ' + user + ' hasta ' + exp)) {
+    toast(user + ' activo hasta el ' + DPW.formatDate(exp), 'ok');
   }
 }
 
@@ -1568,9 +1627,12 @@ document.addEventListener('click', e => {
     case 'member-new': openMemberModal(null); break;
     case 'member-edit': openMemberModal(d.id); break;
     case 'member-save': saveMember(); break;
-    case 'member-renew': renewMember(d.id); break;
+    case 'member-renew': openRenewModal(d.id); break;
+    case 'renew-save': saveRenew(); break;
+    case 'period-pick': pickPeriod(el); break;
+    case 'period-custom': { const i = $(d.target); el.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('!border-brand-neon', b === el)); i.focus(); if (i.showPicker) { try { i.showPicker(); } catch (e) { /* algunos navegadores no lo permiten */ } } break; }
     case 'member-del': removeMembersFlow([d.id], 'QUITAR SUSCRIPTOR'); break;
-    case 'members-purge': removeMembersFlow(MEMBERS.list.filter(m => m.exp < DPW.todayISO()).map(m => m.id), 'QUITAR CADUCADOS'); break;
+    case 'members-purge': removeMembersFlow(MEMBERS.list.filter(m => m.exp < DPW.todayISO()).map(m => m.id), 'QUITAR VENCIDOS'); break;
     case 'cred-copy': {
       const t = $('cred-text');
       t.select();

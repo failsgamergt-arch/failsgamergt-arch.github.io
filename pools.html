@@ -628,7 +628,10 @@ function updateUserUI() {
       '<div class="px-4 py-3 border-b border-zinc-800">' +
         '<p class="text-sm font-black text-white">' + u.user.toUpperCase() + '</p>' +
         '<p class="text-[10px] text-zinc-500 font-bold tracking-widest mt-0.5">' + (isAdmin ? 'ADMINISTRADOR' : 'SUSCRIPTOR') + '</p>' +
-        (!isAdmin && u.exp ? '<p class="text-[10px] text-zinc-400 font-bold tracking-wider mt-1.5">ACTIVA HASTA ' + esc(DPW.formatDate(u.exp)) + '</p>' : '') +
+        // Vencida: sigue entrando (la quita un admin cuando decida); solo se le avisa para que renueve.
+        (!isAdmin && u.exp ? (u.exp < DPW.todayISO()
+          ? '<p class="text-[10px] text-amber-400 font-bold tracking-wider mt-1.5">VENCIDA EL ' + esc(DPW.formatDate(u.exp)) + '</p><p class="text-[10px] text-zinc-500 mt-0.5">Renuévala en djpoolworld@gmail.com</p>'
+          : '<p class="text-[10px] text-zinc-400 font-bold tracking-wider mt-1.5">ACTIVA HASTA ' + esc(DPW.formatDate(u.exp)) + '</p>') : '') +
       '</div>' +
       (isAdmin
         ? '<a href="admin.html" class="' + itemClass + ' text-brand-neon hover:bg-brand-neon hover:text-white">PANEL ADMIN</a>' +

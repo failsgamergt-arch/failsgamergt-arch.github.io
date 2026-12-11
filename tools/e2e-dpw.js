@@ -300,7 +300,7 @@ async function main() {
     const passA = await createMember(c, 'djprueba');
     ok(passA.length >= 12, 'suscriptor creado; contraseña generada mostrada una vez');
     const passB = await createMember(c, 'djdos');
-    await createMember(c, 'djviejo', '2020-01-01');
+    const passOld = await createMember(c, 'djviejo', '2020-01-01');
     ok(await c.eval(`MEMBERS.list.length`) === 3, 'lista de suscriptores con 3');
     ok(/1/.test(await c.eval(`document.getElementById('stat-inactive').textContent`)), 'cuenta 1 caducado');
     const keysText = await c.eval(MOCK('keys.json'));
@@ -322,6 +322,8 @@ async function main() {
     ok((await webLogin(c, 'djprueba', 'mala-clave-123')) !== 'OK', 'contraseña incorrecta no entra');
     const expired = await webLogin(c, 'djviejo', 'x');
     ok(expired !== 'OK', 'caducado con contraseña incorrecta no entra');
+    ok((await webLogin(c, 'djviejo', passOld)) === 'OK', 'vencido con su contraseña SIGUE entrando (no se desactiva solo)');
+    ok(/VENCIDA EL/.test(await c.eval(`document.getElementById('user-dropdown').textContent`)), 'y el menu de cuenta le avisa de que esta vencida');
 
     // remove djprueba: key rotation
     await adminLogin(c, ADMIN, ADMIN_PASS);
@@ -339,6 +341,10 @@ async function main() {
     await confirmNext(c);
     await busyDone(c);
     ok(await c.eval(`MEMBERS.list.map(m => m.user).join()`) === 'djdos', 'QUITAR CADUCADOS deja solo a los activos');
+    const dosExp = await c.eval(`MEMBERS.list[0].exp`);
+    await c.eval(`openRenewModal(MEMBERS.list[0].id); document.querySelector('#rn-periods [data-unit="m"][data-n="1"]').click(); saveRenew(); true`);
+    await busyDone(c);
+    ok(await c.eval(`MEMBERS.list[0].exp`) === await c.eval(`addPeriod(${JSON.stringify(dosExp)}, 1, 'm')`), 'RENOVAR +1 MES amplia un mes desde su fecha');
     ok(await c.eval(`canWrite()`) && (await c.eval(`JSON.stringify(STATE.data)`)).includes(URL1), 'el admin sigue publicando tras el cambio de clave');
 
     ok((await webLogin(c, 'djprueba', passA)) !== 'OK', 'el suscriptor quitado ya no puede entrar');

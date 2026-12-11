@@ -316,7 +316,8 @@
     return rotate(out, ckB64);
   }
 
-  // -> Promise<{ status: 'ok', ck, exp } | { status: 'expired', exp } | { status: 'wrong' } | { status: 'pending' }>
+  // -> Promise<{ status: 'ok', ck, exp, expired } | { status: 'wrong' } | { status: 'pending' }>
+  // Pasada la fecha (exp) el suscriptor SIGUE entrando (expired: true): solo deja de entrar cuando un admin lo QUITA.
   function unlockMember(keys, user, password, today) {
     return memberId(user).then(function (id) {
       var p = find(keys, id);
@@ -327,9 +328,8 @@
       return passwordKey(String(password == null ? '' : password), unb64(p.key.salt), keys.kdf.iterations)
         .then(function (k) { return open(k, p.key, memberAad(id)); })
         .then(function (priv) {
-          if (p.exp < today) return { status: 'expired', exp: p.exp };
           if (!isCurrent(keys, p)) return { status: 'pending' };
-          return unwrap(p, priv).then(function (raw) { return { status: 'ok', ck: b64(raw), exp: p.exp }; });
+          return unwrap(p, priv).then(function (raw) { return { status: 'ok', ck: b64(raw), exp: p.exp, expired: p.exp < today }; });
         }, function () { return { status: 'wrong' }; });
     });
   }
