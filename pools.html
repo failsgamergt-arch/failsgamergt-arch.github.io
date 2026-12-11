@@ -106,6 +106,26 @@ body::after{content:'';position:fixed;inset:0;z-index:-2;background:linear-gradi
 .pv-btn .i-pause,.pv-btn.playing .i-play{display:none}
 .pv-btn.playing .i-pause{display:block}
 .pv-btn.loading{animation:pulseNeon 1s ease-in-out infinite}
+/* Corazon de favoritos */
+.fav-btn{width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;color:#52525b;transition:color .15s,transform .15s}
+.fav-btn:hover{color:#f472b6;transform:scale(1.12)}
+.fav-btn.is-fav{color:#ec4899}
+.fav-btn .i-full,.fav-btn.is-fav .i-empty{display:none}
+.fav-btn.is-fav .i-full{display:block}
+/* Etiquetas BPM / tono */
+.tag-bpm,.tag-key{display:inline-flex;align-items:center;padding:0 5px;border-radius:4px;font-size:9px;font-weight:800;letter-spacing:.04em;line-height:15px;flex-shrink:0}
+.tag-bpm{background:rgba(37,99,235,.15);color:#93c5fd}
+.tag-key{background:rgba(217,70,239,.15);color:#f0abfc}
+/* Reproductor fijo abajo */
+#player-bar .i-pause,#player-bar.is-playing .i-play{display:none}
+#player-bar.is-playing .i-pause{display:block}
+#player-bar.is-loading #pb-play{animation:pulseNeon 1s ease-in-out infinite}
+body.has-player main{padding-bottom:6.5rem}
+body.has-player #scroll-top{bottom:6.5rem}
+/* Novedades: fila que se desliza */
+.nov-row{scrollbar-width:thin;scrollbar-color:#3f3f46 transparent;scroll-snap-type:x proximity}
+.nov-row::-webkit-scrollbar{height:6px}.nov-row::-webkit-scrollbar-thumb{background:#3f3f46;border-radius:9999px}.nov-row::-webkit-scrollbar-track{background:transparent}
+.nov-row>*{scroll-snap-align:start}
 /* Menu de cuenta: en movil se abre con un toque (no hay raton para el hover) */
 #user-area.open #user-dropdown{opacity:1;visibility:visible;transform:translateY(0)}
 
@@ -322,10 +342,47 @@ body::after{content:'';position:fixed;inset:0;z-index:-2;background:linear-gradi
   <div id="dl-modal-links" class="space-y-2"></div>
   <div id="dl-modal-noauth" class="hidden text-center py-8">
     <svg class="w-12 h-12 text-zinc-600 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
-    <p class="text-zinc-400 font-bold text-sm mb-4">Inicia sesion para descargar</p>
-    <button onclick="hideDownloadModal(); showLoginModal();" class="px-6 py-2.5 rounded-lg bg-brand-neon text-black font-black tracking-widest text-xs hover:bg-brand-neonHover transition-all">INICIAR SESION</button>
+    <p class="text-zinc-400 font-bold text-sm mb-4">Suscribete para descargar este pack y todo el catalogo</p>
+    <div class="flex flex-wrap items-center justify-center gap-3">
+      <button onclick="hideDownloadModal(); showSubscribeModal();" class="px-6 py-2.5 rounded-lg bg-gradient-to-r from-fuchsia-600 to-pink-600 text-white font-black tracking-widest text-xs shadow-[0_0_14px_rgba(236,72,153,.35)]">SUSCRIBIRSE · 100€/AÑO</button>
+      <button onclick="hideDownloadModal(); showLoginModal();" class="px-6 py-2.5 rounded-lg border border-zinc-600 text-zinc-200 font-black tracking-widest text-xs hover:border-brand-neon hover:text-brand-neon transition-all">YA SOY SUSCRIPTOR</button>
+    </div>
   </div>
 </div>
+</div>
+
+<!-- ========== FAVORITOS (guardados en este navegador) ========== -->
+<div class="fixed inset-0 z-[100] hidden items-center justify-center modal-backdrop" id="fav-modal">
+<div class="modal-content bg-[#14141a] border border-zinc-700/80 rounded-2xl p-6 sm:p-8 w-full max-w-lg mx-4 shadow-2xl relative max-h-[80vh] overflow-y-auto">
+  <button onclick="hideFavModal()" class="absolute top-4 right-4 text-zinc-500 hover:text-white transition-colors z-10" aria-label="Cerrar">
+    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+  </button>
+  <h2 class="text-lg font-black text-pink-500 tracking-wider mb-1">MIS FAVORITOS</h2>
+  <p class="text-[11px] text-zinc-500 mb-4">Se guardan en este navegador. Pulsa el nombre para abrir su pack.</p>
+  <div id="fav-list"></div>
+</div>
+</div>
+
+<!-- ========== REPRODUCTOR (aparece al escuchar una vista previa) ========== -->
+<div id="player-bar" class="hidden fixed left-0 right-0 bottom-0 z-[90] px-2 pb-2 sm:px-4 sm:pb-3 pointer-events-none">
+  <div class="pointer-events-auto mx-auto max-w-3xl rounded-2xl border border-fuchsia-500/40 bg-[#0d0b16]/95 backdrop-blur-md shadow-[0_0_30px_rgba(217,70,239,.25)] px-3 sm:px-4 pt-2.5 pb-2">
+    <div class="flex items-center gap-2 sm:gap-3">
+      <button type="button" id="pb-prev" data-action="player-prev" class="p-1.5 text-zinc-400 hover:text-white disabled:opacity-30" aria-label="Anterior"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5.5v13a1 1 0 01-1.52.85L9.5 13.7a2 2 0 010-3.4l8.98-5.65A1 1 0 0120 5.5z"/></svg></button>
+      <button type="button" id="pb-play" data-action="player-toggle" class="w-10 h-10 rounded-full bg-gradient-to-br from-fuchsia-600 to-brand-neon text-white flex items-center justify-center flex-shrink-0 shadow-[0_0_14px_rgba(217,70,239,.45)]" aria-label="Reproducir o pausar">
+        <svg class="i-play w-4 h-4 ml-0.5" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 001.52.85l12-7.5a1 1 0 000-1.7l-12-7.5A1 1 0 007 4.5z"/></svg>
+        <svg class="i-pause w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
+      </button>
+      <button type="button" id="pb-next" data-action="player-next" class="p-1.5 text-zinc-400 hover:text-white disabled:opacity-30" aria-label="Siguiente"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5.5v13a1 1 0 001.52.85l8.98-5.65a2 2 0 000-3.4L5.52 4.65A1 1 0 004 5.5z"/></svg></button>
+      <div class="flex-1 min-w-0 ml-1">
+        <p id="pb-title" class="text-xs sm:text-sm font-bold text-white truncate"></p>
+        <p id="pb-sub" class="text-[10px] text-zinc-400 truncate"></p>
+      </div>
+      <span id="pb-time" class="hidden sm:inline text-[10px] text-zinc-500 tabular-nums">0:00 / 0:30</span>
+      <span id="pb-fav"></span>
+      <button type="button" data-action="player-close" class="p-1.5 text-zinc-500 hover:text-white" aria-label="Cerrar reproductor"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
+    </div>
+    <div id="pb-track" data-action="player-seek" class="mt-2 h-1.5 rounded-full bg-zinc-800 overflow-hidden cursor-pointer"><div id="pb-fill" class="h-full bg-gradient-to-r from-brand-neon to-fuchsia-500" style="width:0"></div></div>
+  </div>
 </div>
 
 <!-- ========== MAIN ========== -->
@@ -371,14 +428,39 @@ body::after{content:'';position:fixed;inset:0;z-index:-2;background:linear-gradi
           <span id="stat-tracks">–</span> TRACKS
         </span>
       </div>
+      <div id="hero-cta" class="hidden mt-5 flex-wrap items-center gap-3">
+        <button type="button" onclick="showSubscribeModal()" class="px-5 py-2.5 rounded-lg bg-gradient-to-r from-fuchsia-600 to-pink-600 text-white text-xs font-black tracking-widest shadow-[0_0_14px_rgba(236,72,153,.35)] hover:from-fuchsia-500 hover:to-pink-500 transition-all">SUSCRIBIRSE · 100€/AÑO</button>
+        <button type="button" onclick="document.getElementById('novedades').scrollIntoView({behavior:'smooth',block:'start'})" class="px-5 py-2.5 rounded-lg border border-zinc-600 text-zinc-200 text-xs font-black tracking-widest hover:border-fuchsia-400 hover:text-fuchsia-300 transition-all">▶ ESCUCHAR LO ULTIMO</button>
+      </div>
       <!-- Song search -->
       <div class="mt-6 relative max-w-lg">
         <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
         <input type="text" id="song-search" placeholder="Buscar cancion, artista o remix..." class="w-full bg-[#0c0c10]/80 border border-zinc-700/80 rounded-xl pl-10 pr-4 py-3 text-sm text-white placeholder-zinc-600 focus:border-brand-neon focus:ring-1 focus:ring-brand-neon/50 outline-none transition-all" oninput="handleSongSearch(this.value)">
-        <div id="search-results" class="hidden absolute left-0 right-0 top-full mt-2 bg-[#14141a] border border-zinc-700/80 rounded-xl shadow-2xl max-h-80 overflow-y-auto z-50"></div>
+        <div id="search-results" data-pv-list class="hidden absolute left-0 right-0 top-full mt-2 bg-[#14141a] border border-zinc-700/80 rounded-xl shadow-2xl max-h-80 overflow-y-auto z-50"></div>
+      </div>
+      <div class="mt-3 max-w-lg flex flex-wrap items-center gap-2">
+        <button type="button" data-action="filters-toggle" id="filters-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-700/80 bg-[#0c0c10]/70 text-[10px] font-black tracking-widest text-zinc-300 hover:border-brand-neon hover:text-brand-neon transition-all">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h18l-7 8v6l-4 2v-8L3 4z"/></svg>FILTRAR POR BPM / TONO
+        </button>
+        <button type="button" data-action="favs-open" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-700/80 bg-[#0c0c10]/70 text-[10px] font-black tracking-widest text-zinc-300 hover:border-pink-500 hover:text-pink-400 transition-all">
+          <svg class="w-3.5 h-3.5 text-pink-500" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2 0 3.5 1.1 4.3 2.4.8-1.3 2.3-2.4 4.3-2.4 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>MIS FAVORITOS (<span id="fav-count">0</span>)
+        </button>
+      </div>
+      <div id="search-filters" class="hidden mt-3 max-w-lg rounded-xl border border-zinc-700/80 bg-[#0c0c10]/80 p-3">
+        <div class="flex flex-wrap items-end gap-3">
+          <label class="text-[10px] font-black tracking-widest text-zinc-500">BPM DESDE<input id="f-bpm-min" type="number" min="60" max="200" inputmode="numeric" class="block mt-1 w-20 bg-[#14141a] border border-zinc-700 rounded-lg px-2 py-1.5 text-sm text-white outline-none focus:border-brand-neon" placeholder="90"></label>
+          <label class="text-[10px] font-black tracking-widest text-zinc-500">HASTA<input id="f-bpm-max" type="number" min="60" max="200" inputmode="numeric" class="block mt-1 w-20 bg-[#14141a] border border-zinc-700 rounded-lg px-2 py-1.5 text-sm text-white outline-none focus:border-brand-neon" placeholder="100"></label>
+          <label class="text-[10px] font-black tracking-widest text-zinc-500">TONO<select id="f-key" class="block mt-1 bg-[#14141a] border border-zinc-700 rounded-lg px-2 py-1.5 text-sm text-white outline-none focus:border-brand-neon"></select></label>
+          <label class="inline-flex items-center gap-1.5 text-[10px] font-black tracking-widest text-zinc-400 pb-2"><input id="f-key-compat" type="checkbox" class="accent-fuchsia-500">+ COMPATIBLES</label>
+          <button type="button" data-action="filters-clear" class="pb-2 text-[10px] font-black tracking-widest text-zinc-500 hover:text-white">QUITAR</button>
+        </div>
+        <p class="text-[10px] text-zinc-500 mt-2 leading-snug">El BPM y el tono salen del nombre de cada cancion: muchas pools los indican (Club Killers, Da Zone, TheMashUp...), otras no.</p>
       </div>
     </div>
   </section>
+
+  <!-- Novedades (lo ultimo subido + escucha + suscripcion) -->
+  <section id="novedades" class="hidden"></section>
 
   <!-- Sections -->
   <div id="pool-filter-bar" class="hidden"></div>
@@ -419,7 +501,10 @@ body::after{content:'';position:fixed;inset:0;z-index:-2;background:linear-gradi
 <script src="js/dpw-keys.js"></script>
 <script src="js/dpw-github.js"></script>
 <script src="js/dpw-auth.js"></script>
-<script src="pools-tracks.js"></script>
+<script src="js/dpw-tracks.js"></script>
+<script src="js/dpw-library.js"></script>
+<script src="js/dpw-player.js"></script>
+<script src="js/pools-extras.js"></script>
 
 <script>
 // ============================================================
@@ -552,10 +637,13 @@ function cardFor(pool) {
   };
 }
 
-function getTrackList(pool, date) {
-  if (typeof TRACK_LIST === 'undefined' || !TRACK_LIST[date]) return null;
-  return TRACK_LIST[date][pool] || null;
+// Canciones por meses (tracks/YYYY-MM.json): solo se descarga el mes que se ve (todos, al usar el buscador).
+function fetchJson(url) {
+  return fetch(url, { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).catch(() => null);
 }
+const TRACKS = DPWTracks.createStore(fetchJson);
+function getTrackList(pool, date) { return TRACKS.get(pool, date); }
+function monthsOf(days) { return [...new Set(days.map(d => d.date.slice(0, 7)))]; }
 
 // ============================================================
 // AUTH (js/dpw-auth.js: admins -> dpw-data/access.json, subscribers -> dpw-data/keys.json)
@@ -597,6 +685,7 @@ function logout() {
   updateUserUI();
 }
 function updateUserUI() {
+  if (typeof renderHeroCta === 'function') { renderHeroCta(); if (DATA) renderNovedades(); }
   const u = getCurrentUser();
   const el = document.getElementById('user-display');
   const badge = document.getElementById('admin-badge');
@@ -677,6 +766,31 @@ function hideLoginModal() {
 // ============================================================
 // DOWNLOAD MODAL
 // ============================================================
+// Lista "VER CONTENIDO" de un pack (canciones con play, etiquetas BPM/tono y corazon).
+function trackBlockHtml(poolName, date) {
+  const trackList = getTrackList(poolName, date);
+  if (!trackList || !trackList.length) return '';
+  return '<div class="mb-4">' +
+        '<button type="button" onclick="this.querySelector(\'svg\').classList.toggle(\'open\');this.nextElementSibling.classList.toggle(\'open\')" class="flex items-center gap-2 text-xs font-bold tracking-wider text-zinc-400 hover:text-brand-neon transition-colors w-full text-left py-2">' +
+          '<svg class="w-4 h-4 tracklist-toggle transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>' +
+          'VER CONTENIDO (' + trackList.length + ' tracks)' +
+        '</button>' +
+        '<div class="tracklist-content rounded-lg bg-[#0a0a0e] border border-zinc-800/50">' +
+          '<div class="p-3 space-y-0.5" data-pv-list>' +
+            trackList.map((t, i) =>
+              '<div class="flex items-center gap-2 py-1.5 px-2 rounded text-xs text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-200 transition-colors">' +
+                '<span class="text-zinc-600 font-mono text-[10px] w-5 text-right flex-shrink-0">' + (i + 1) + '</span>' +
+                '<span class="pv-slot flex-shrink-0 w-[22px]" data-track="' + esc(t) + '" data-pool="' + esc(poolName) + '" data-date="' + esc(date) + '"></span>' +
+                '<svg class="hidden sm:block w-3 h-3 text-zinc-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/></svg>' +
+                '<span class="min-w-0 flex-1 break-words leading-snug sm:whitespace-nowrap">' + esc(DPWTracks.cleanName(t)) + '</span>' +
+                trackTagsHtml(t) + favButtonHtml({ track: t, pool: poolName, date: date }) +
+              '</div>'
+            ).join('') +
+          '</div>' +
+        '</div>' +
+      '</div>';
+}
+
 function showDownloadModal(poolName, date) {
   const user = getCurrentUser();
   const linksEl = document.getElementById('dl-modal-links');
@@ -685,27 +799,19 @@ function showDownloadModal(poolName, date) {
   document.getElementById('dl-modal-title').textContent = poolName;
   document.getElementById('dl-modal-sub').textContent = DPW.formatDate(date);
 
-  const trackList = getTrackList(poolName, date);
-  const trackHtml = trackList && trackList.length > 0
-    ? '<div class="mb-4">' +
-        '<button type="button" onclick="this.querySelector(\'svg\').classList.toggle(\'open\');this.nextElementSibling.classList.toggle(\'open\')" class="flex items-center gap-2 text-xs font-bold tracking-wider text-zinc-400 hover:text-brand-neon transition-colors w-full text-left py-2">' +
-          '<svg class="w-4 h-4 tracklist-toggle transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>' +
-          'VER CONTENIDO (' + trackList.length + ' tracks)' +
-        '</button>' +
-        '<div class="tracklist-content rounded-lg bg-[#0a0a0e] border border-zinc-800/50">' +
-          '<div class="p-3 space-y-0.5">' +
-            trackList.map((t, i) =>
-              '<div class="flex items-center gap-2 py-1.5 px-2 rounded text-xs text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-200 transition-colors">' +
-                '<span class="text-zinc-600 font-mono text-[10px] w-5 text-right flex-shrink-0">' + (i + 1) + '</span>' +
-                '<span class="pv-slot flex-shrink-0" data-i="' + i + '"></span>' +
-                '<svg class="hidden sm:block w-3 h-3 text-zinc-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/></svg>' +
-                '<span class="min-w-0 break-words leading-snug sm:whitespace-nowrap">' + esc(t.replace(/\.(mp3|wav)$/i, '')) + '</span>' +
-              '</div>'
-            ).join('') +
-          '</div>' +
-        '</div>' +
-      '</div>'
-    : '';
+  const viewKey = poolName + '|' + date;
+  showDownloadModal.current = viewKey;
+  // Si las canciones de ese mes aun no han llegado, se pinta el resto y luego SOLO la lista (sin rehacer la ventana).
+  if (!getTrackList(poolName, date)) {
+    TRACKS.ensure([date.slice(0, 7)]).then(() => {
+      const open = !document.getElementById('download-modal').classList.contains('hidden');
+      const box = document.getElementById('dl-tracks');
+      if (!open || showDownloadModal.current !== viewKey || !box || !getTrackList(poolName, date)) return;
+      box.innerHTML = trackBlockHtml(poolName, date);
+      fillPreviewSlots(box);
+    });
+  }
+  const trackHtml = '<div id="dl-tracks">' + trackBlockHtml(poolName, date) + '</div>';
 
   if (!user) {
     linksEl.innerHTML = trackHtml;
@@ -731,11 +837,12 @@ function showDownloadModal(poolName, date) {
     let dlHtml = '';
     if (poolFiles.length > 0) {
       dlHtml = poolFiles.map((f, i) =>
-        '<a href="' + esc(f.url) + '" target="_blank" rel="noopener noreferrer" class="flex items-center gap-3 px-4 py-3 rounded-lg bg-[#0c0c10] border border-zinc-800 hover:border-brand-neon/50 hover:bg-brand-neon/5 transition-all duration-200 group fade-up" style="animation-delay:' + (i * 50) + 'ms">' +
+        '<a href="' + esc(f.url) + '" target="_blank" rel="noopener noreferrer" data-action="dl-link" data-date="' + esc(date) + '" data-pool="' + esc(poolName) + '" data-name="' + esc(f.name) + '" class="flex items-center gap-3 px-4 py-3 rounded-lg bg-[#0c0c10] border border-zinc-800 hover:border-brand-neon/50 hover:bg-brand-neon/5 transition-all duration-200 group fade-up" style="animation-delay:' + (i * 50) + 'ms">' +
           '<svg class="w-5 h-5 text-brand-neon flex-shrink-0 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10"/></svg>' +
           '<div class="flex-1 min-w-0">' +
             '<p class="text-sm font-bold text-zinc-200 truncate group-hover:text-brand-neon transition-colors">' + esc(f.name) + '</p>' +
             '<p class="text-[10px] text-zinc-600 truncate">' + DPW.linkHost(f.url) + '</p>' +
+            '<div class="dl-line">' + downloadedLineHtml(date, poolName, f.name) + '</div>' +
           '</div>' +
           '<svg class="w-4 h-4 text-zinc-600 group-hover:text-brand-neon group-hover:translate-x-1 transition-all" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>' +
         '</a>'
@@ -749,172 +856,12 @@ function showDownloadModal(poolName, date) {
 
   const m = document.getElementById('download-modal');
   m.classList.remove('hidden'); m.classList.add('flex');
-  attachPreviews(poolName, date, trackList);
+  fillPreviewSlots(linksEl);
 }
+// La vista previa sigue sonando al cerrar (se controla desde la barra de abajo).
 function hideDownloadModal() {
-  stopPreview();
   const m = document.getElementById('download-modal');
   m.classList.add('hidden'); m.classList.remove('flex');
-}
-
-// ============================================================
-// AUDIO PREVIEW (trozos de 30 s en OpenDrive: previews/index.json + previews/<dia>.json)
-// ============================================================
-// previews/<dia>.json = { "ARTISTA": { "cancion.mp3": "<FileId>/<id>" } } -> https://od.lk/d/<FileId>/<id>.mp3
-const PREVIEW_REF_RE = /^[A-Za-z0-9_-]{10,64}\/[0-9a-f]{16}$/;
-const PREVIEW_ICONS =
-  '<svg class="i-play w-2.5 h-2.5 ml-px" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 001.52.85l12-7.5a1 1 0 000-1.7l-12-7.5A1 1 0 007 4.5z"/></svg>' +
-  '<svg class="i-pause w-2.5 h-2.5" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
-let previewDays = null;            // Promise<Set<dia>>
-const previewMaps = {};            // dia -> Promise<obj|null>
-let previewAudio = null;
-let previewBtn = null;
-let previewToken = 0;
-let previewPlayToken = 0;
-
-function fetchJson(url) {
-  return fetch(url, { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).catch(() => null);
-}
-function loadPreviewMap(date) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return Promise.resolve(null);
-  if (!previewDays) previewDays = fetchJson('previews/index.json').then(j => new Set(j && Array.isArray(j.days) ? j.days : []));
-  return previewDays.then(days => {
-    if (!days.has(date)) return null;
-    if (!previewMaps[date]) previewMaps[date] = fetchJson('previews/' + date + '.json');
-    return previewMaps[date];
-  });
-}
-function previewUrl(map, pool, track) {
-  const byPool = map && Object.prototype.hasOwnProperty.call(map, pool) ? map[pool] : null;
-  const ref = byPool && Object.prototype.hasOwnProperty.call(byPool, track) ? byPool[track] : null;
-  return typeof ref === 'string' && PREVIEW_REF_RE.test(ref) ? 'https://od.lk/d/' + ref + '.mp3' : null;
-}
-function attachPreviews(poolName, date, trackList) {
-  const token = ++previewToken;
-  if (!trackList || !trackList.length) return;
-  loadPreviewMap(date).then(map => {
-    if (!map || token !== previewToken) return;
-    document.querySelectorAll('#dl-modal-links .pv-slot').forEach(slot => {
-      fillPreviewSlot(slot, previewUrl(map, poolName, trackList[Number(slot.dataset.i)]));
-    });
-  });
-}
-// Pone el boton de play en un hueco (si la cancion tiene trozo). Si es la que suena, sigue marcada.
-function fillPreviewSlot(slot, url) {
-  if (!url) return;
-  const playing = previewBtn && previewAudio && !previewAudio.paused && previewBtn.dataset.src === url;
-  slot.innerHTML = '<button type="button" data-action="preview" data-src="' + esc(url) + '" class="pv-btn' + (playing ? ' playing' : '') + '" title="Escuchar 30 s" aria-label="Escuchar 30 segundos">' + PREVIEW_ICONS + '</button>';
-  if (playing) previewBtn = slot.firstChild;
-}
-function setPreviewState(btn, state) {
-  if (!btn) return;
-  btn.classList.toggle('playing', state === 'playing' || state === 'loading');
-  btn.classList.toggle('loading', state === 'loading');
-}
-function stopPreview() {
-  if (previewAudio) previewAudio.pause();
-  setPreviewState(previewBtn, 'stopped');
-  previewBtn = null;
-}
-function togglePreview(btn) {
-  const src = btn.dataset.src;
-  if (!src || !/^https:\/\/od\.lk\/d\//.test(src)) return;
-  if (!previewAudio) {
-    previewAudio = new Audio();
-    previewAudio.preload = 'none';
-    previewAudio.addEventListener('playing', () => setPreviewState(previewBtn, 'playing'));
-    previewAudio.addEventListener('waiting', () => setPreviewState(previewBtn, 'loading'));
-    previewAudio.addEventListener('ended', stopPreview);
-    previewAudio.addEventListener('error', stopPreview);
-  }
-  const same = previewBtn === btn || (previewBtn && previewBtn.dataset.src === src);
-  if (same && !previewAudio.paused) { stopPreview(); return; }
-  stopPreview();
-  previewBtn = btn;
-  if (previewAudio.src !== src) previewAudio.src = src;
-  setPreviewState(btn, 'loading');
-  // Switching tracks while one is loading rejects the old play() with AbortError: only the current play may stop.
-  const token = ++previewPlayToken;
-  previewAudio.play().catch(err => {
-    if (token === previewPlayToken && (!err || err.name !== 'AbortError')) stopPreview();
-  });
-}
-
-// ============================================================
-// SONG SEARCH
-// ============================================================
-let searchTimeout = null;
-function handleSongSearch(query) {
-  clearTimeout(searchTimeout);
-  const results = document.getElementById('search-results');
-  if (!query || query.trim().length < 2) {
-    stopSearchPreview();
-    results.classList.add('hidden');
-    results.innerHTML = '';
-    return;
-  }
-  searchTimeout = setTimeout(() => {
-    if (typeof TRACK_LIST === 'undefined') return;
-    const q = query.trim().toLowerCase();
-    const matches = [];
-    outer:
-    for (const date of Object.keys(TRACK_LIST).sort().reverse()) {
-      for (const pool of Object.keys(TRACK_LIST[date])) {
-        if (!DPW.getFiles(DATA, date, pool).length) continue;
-        for (const track of TRACK_LIST[date][pool]) {
-          if (track.toLowerCase().includes(q)) {
-            matches.push({ track, pool, date });
-            if (matches.length >= 50) break outer;
-          }
-        }
-      }
-    }
-    if (matches.length === 0) {
-      results.innerHTML = '<div class="px-4 py-6 text-center text-zinc-500 text-sm">No se encontraron resultados</div>';
-    } else {
-      const needle = new RegExp('(' + query.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi');
-      const highlight = text => text.split(needle).map((part, i) => i % 2 ? '<span class="search-highlight">' + esc(part) + '</span>' : esc(part)).join('');
-      // Cada fila: hueco del play (nota musical hasta que se sabe si hay trozo) + boton que abre la descarga.
-      results.innerHTML =
-        '<div class="px-4 py-2 border-b border-zinc-800 text-[10px] font-bold tracking-widest text-zinc-500">' + matches.length + (matches.length >= 50 ? '+' : '') + ' RESULTADOS</div>' +
-        matches.map((m, i) => {
-          const highlighted = highlight(m.track.replace(/\.(mp3|wav)$/i, ''));
-          return '<div class="flex items-start gap-3 px-4 py-2.5 hover:bg-zinc-800/50 transition-colors">' +
-            '<span class="pv-slot search-pv flex-shrink-0 w-[22px] h-[22px] flex items-center justify-center" data-i="' + i + '">' +
-              '<svg class="w-4 h-4 text-zinc-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/></svg>' +
-            '</span>' +
-            '<button type="button" data-action="search-hit" data-pool="' + esc(m.pool) + '" data-date="' + esc(m.date) + '" class="flex-1 min-w-0 text-left">' +
-              '<p class="text-xs text-zinc-200 truncate">' + highlighted + '</p>' +
-              '<p class="text-[10px] text-zinc-500 mt-0.5">' + esc(m.pool) + ' - ' + DPW.formatDate(m.date) + '</p>' +
-            '</button>' +
-          '</div>';
-        }).join('');
-      attachSearchPreviews(matches);
-    }
-    results.classList.remove('hidden');
-  }, 250);
-}
-// Play en los resultados del buscador: carga los trozos de cada dia que sale (una vez por dia).
-let searchPreviewToken = 0;
-function attachSearchPreviews(matches) {
-  const token = ++searchPreviewToken;
-  const dates = [...new Set(matches.map(m => m.date))];
-  dates.forEach(date => loadPreviewMap(date).then(map => {
-    if (!map || token !== searchPreviewToken) return;
-    document.querySelectorAll('#search-results .search-pv').forEach(slot => {
-      const m = matches[Number(slot.dataset.i)];
-      if (m && m.date === date) fillPreviewSlot(slot, previewUrl(map, m.pool, m.track));
-    });
-  }));
-}
-// Si suena un trozo de los resultados y estos se cierran, se para (no queda sonando sin boton visible).
-function stopSearchPreview() {
-  if (previewBtn && previewBtn.closest('#search-results')) stopPreview();
-}
-function hideSearchResults() {
-  stopSearchPreview();
-  document.getElementById('search-results').classList.add('hidden');
-  document.getElementById('song-search').value = '';
 }
 
 // Menu de cuenta con un toque (movil); se cierra al tocar fuera
@@ -930,15 +877,19 @@ document.addEventListener('click', (e) => {
   if (e.target.id === 'login-modal') hideLoginModal();
   if (e.target.id === 'download-modal') hideDownloadModal();
   if (e.target.id === 'subscribe-modal') hideSubscribeModal();
+  if (e.target.id === 'fav-modal') hideFavModal();
   const searchArea = document.getElementById('song-search');
   const searchResults = document.getElementById('search-results');
-  if (searchArea && searchResults && !searchArea.contains(e.target) && !searchResults.contains(e.target)) {
-    stopSearchPreview();
+  const filters = document.getElementById('search-filters');
+  const player = document.getElementById('player-bar');
+  if (!e.target.isConnected) return; // el elemento pulsado se redibujo (p.ej. un corazon): no es un clic "fuera"
+  if (searchArea && searchResults && !searchArea.contains(e.target) && !searchResults.contains(e.target) &&
+      !filters.contains(e.target) && !player.contains(e.target) && !e.target.closest('[data-action=filters-toggle]')) {
     searchResults.classList.add('hidden');
   }
 });
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') { hideLoginModal(); hideDownloadModal(); hideSubscribeModal(); }
+  if (e.key === 'Escape') { hideLoginModal(); hideDownloadModal(); hideSubscribeModal(); hideFavModal(); }
 });
 
 // All dynamic buttons use data-action (no data ever goes into inline JS).
@@ -952,7 +903,24 @@ document.addEventListener('click', (e) => {
   else if (action === 'download') showDownloadModal(el.dataset.pool, el.dataset.date);
   else if (action === 'search-hit') { hideSearchResults(); showDownloadModal(el.dataset.pool, el.dataset.date); }
   else if (action === 'reload') window.location.reload();
-  else if (action === 'preview') togglePreview(el);
+  else if (action === 'preview') DPWPlayer.toggle(el);
+  else if (action === 'player-toggle') DPWPlayer.pauseOrPlay();
+  else if (action === 'player-next') DPWPlayer.next();
+  else if (action === 'player-prev') DPWPlayer.prev();
+  else if (action === 'player-close') DPWPlayer.stop();
+  else if (action === 'player-seek') DPWPlayer.seek(e);
+  else if (action === 'fav') toggleFav(el);
+  else if (action === 'favs-open') showFavModal();
+  else if (action === 'favs-play') DPWPlayer.playList(document.getElementById('fav-rows'));
+  else if (action === 'fav-open') { hideFavModal(); showDownloadModal(el.dataset.pool, el.dataset.date); }
+  else if (action === 'nov-play') DPWPlayer.playList(document.getElementById('nov-tracks'));
+  else if (action === 'dl-link') markDownloaded(el); // sin preventDefault: el enlace se abre igual
+  else if (action === 'filters-toggle') {
+    const box = document.getElementById('search-filters');
+    box.classList.toggle('hidden');
+    document.getElementById('filters-btn').classList.toggle('!border-brand-neon', !box.classList.contains('hidden'));
+  }
+  else if (action === 'filters-clear') clearFilters();
 });
 
 function closeMobileNav() {
@@ -994,12 +962,18 @@ function refreshView() {
   if (currentPool && !everyDay.some(d => d.pools.includes(currentPool))) currentPool = null;
   const poolDays = currentPool ? everyDay.filter(d => d.pools.includes(currentPool)).map(d => Object.assign({}, d, { pools: [currentPool] })) : null;
   document.getElementById('hero-title').textContent = currentPool ? currentPool + ' | TODAS LAS FECHAS' : month.label + ' | POOLS';
-  updateStats(poolDays || days);
+  const shown = poolDays || days;
+  updateStats(shown);
   renderDropdown(everyDay);
   renderFilterBar(poolDays);
-  renderSections(poolDays || days);
+  renderSections(shown);
   renderArchiveBottom();
+  renderNovedades();
+  // las canciones van por meses: cuando llegan las de lo que se ve, se rehacen las cifras
+  const token = ++refreshView.token;
+  TRACKS.ensure(monthsOf(shown)).then(() => { if (token === refreshView.token) updateStats(shown); });
 }
+refreshView.token = 0;
 
 function updateStats(days) {
   let files = 0, tracks = 0;
@@ -1136,7 +1110,7 @@ function renderSections(dates) {
       const cls = i === 0
         ? 'pool-tab px-3.5 py-2.5 text-[11px] font-black tracking-wider uppercase text-brand-neon border border-brand-neon rounded bg-brand-neon/5 tab-glow transition-all duration-200'
         : 'pool-tab px-3.5 py-2.5 text-[11px] font-black tracking-wider uppercase text-zinc-400 hover:text-white rounded border border-transparent tab-glow transition-all duration-200';
-      return '<button class="' + cls + '" data-action="tab" data-pool="' + esc(p) + '" data-idx="' + idx + '" data-date="' + dt.date + '" type="button">' + esc(p) + '</button>';
+      return '<button class="' + cls + '" data-action="tab" data-pool="' + esc(p) + '" data-idx="' + idx + '" data-date="' + dt.date + '" type="button">' + esc(p) + dlMarkHtml(p, dt.date) + '</button>';
     }).join('');
 
     c.insertAdjacentHTML('beforeend',
@@ -1285,6 +1259,9 @@ function startView() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+  setupFilters();
+  syncFavs();
+  DPWPlayer.onChange(item => { document.getElementById('pb-fav').innerHTML = item ? favButtonHtml(item) : ''; });
   updateUserUI();
   renderLoading();
   if (getCurrentUser()) loadLinks().catch(() => {});

@@ -266,6 +266,58 @@ test('pools-tracks.js keys use YYYY-MM-DD and match data', () => {
   });
 });
 
+test('tracks/ (lo que lee la web) esta al dia con pools-tracks.js', () => {
+  const { buildFiles, readSource } = require('./build-tracks.js');
+  const { files } = buildFiles(readSource(path.join(__dirname, '..', 'pools-tracks.js')));
+  Object.entries(files).forEach(([name, text]) => {
+    const file = path.join(__dirname, '..', 'tracks', name);
+    assert(fs.existsSync(file) && fs.readFileSync(file, 'utf8') === text, 'tracks/' + name + ' desactualizado: ejecuta node tools/build-tracks.js');
+  });
+});
+
+test('BPM y tono desde el nombre de la cancion', () => {
+  const T = require('../js/dpw-tracks.js');
+  const cases = [
+    ['Cardi B - Ah Ha (CK Intro - Clean) 9A 95.mp3', 95, '9A'],
+    ['Pumpky - La Calabaza (Intro Break Outro) 130 BPM.mp3', 130, null],
+    ['Plan-B-Candy-Acapella-Breakdown-2k26-96-Bpm-15644 (1).mp3', 96, null],
+    ['Ozuna - El Farsante (F3LY Live Mashup) [120 Bpm] [2A].mp3', 120, '2A'],
+    ['Adam Ten & Rafael - Beat Goes On (Clean Radio Edit).mp3', null, null],
+    ['Kitty Hall - Witty (Transition 145-132) 12B 145.mp3', 145, '12B'],
+    ['Song (Remix) 2026.mp3', null, null]
+  ];
+  cases.forEach(([t, bpm, key]) => {
+    assert.strictEqual(T.parseBpm(t), bpm, 'bpm ' + t);
+    assert.strictEqual(T.parseKey(t), key, 'key ' + t);
+  });
+  assert.deepStrictEqual(T.compatibleKeys('12A'), ['12A', '11A', '1A', '12B']);
+  assert.deepStrictEqual(T.compatibleKeys('1B'), ['1B', '12B', '2B', '1A']);
+  assert.deepStrictEqual(T.compatibleKeys('13A'), []);
+  assert.strictEqual(T.allKeys().length, 24);
+});
+
+test('favoritos y descargados (en el navegador de cada uno)', () => {
+  const mem = {};
+  const storage = { getItem: k => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); } };
+  const L = require('../js/dpw-library.js').create(storage);
+  const a = { track: 'a.mp3', pool: 'BPM SUPREME', date: '2026-11-30' };
+  assert.strictEqual(L.toggleFavorite(a), true);
+  assert.strictEqual(L.isFavorite(a), true);
+  assert.strictEqual(L.favorites().length, 1);
+  assert.strictEqual(L.toggleFavorite(a), false);
+  assert.strictEqual(L.favorites().length, 0);
+  assert.strictEqual(L.toggleFavorite({ track: 'x', pool: 'P', date: 'mal' }), false, 'datos raros no se guardan');
+  mem.dpw_favs = '{roto';
+  assert.deepStrictEqual(L.favorites(), [], 'almacen dañado -> lista vacia');
+  assert.strictEqual(L.downloadedOn('2026-11-30', 'DA ZONE', 'Pack 1'), null);
+  L.markDownloaded('2026-11-30', 'DA ZONE', 'Pack 1');
+  assert(L.downloadedOn('2026-11-30', 'DA ZONE', 'Pack 1'));
+  assert.strictEqual(L.allDownloaded('2026-11-30', 'DA ZONE', ['Pack 1', 'Pack 2']), false);
+  L.markDownloaded('2026-11-30', 'DA ZONE', 'Pack 2');
+  assert.strictEqual(L.allDownloaded('2026-11-30', 'DA ZONE', ['Pack 1', 'Pack 2']), true);
+  assert.strictEqual(L.allDownloaded('2026-11-30', 'DA ZONE', []), false);
+});
+
 // ---------------------------------------------------------------- vault (async)
 const V = require('../js/dpw-vault.js');
 const TOKEN = 'github_pat_' + 'A1b2C3d4'.repeat(8);

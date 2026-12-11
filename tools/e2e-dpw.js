@@ -290,8 +290,13 @@ async function main() {
     await c.waitFor(`document.querySelectorAll('#dl-modal-links .pv-btn').length > 0`, 'boton de vista previa');
     ok(JSON.stringify(await c.eval(`[...document.querySelectorAll('#dl-modal-links .pv-btn')].map(b => b.dataset.src)`)) === JSON.stringify([pv.url]),
       'vista previa: boton solo en la cancion con trozo valido (la referencia mala se ignora)');
-    ok(await c.eval(`togglePreview(document.querySelector('#dl-modal-links .pv-btn')); document.querySelector('#dl-modal-links .pv-btn').classList.contains('playing')`), 'vista previa: al pulsar se pone a sonar');
-    ok(await c.eval(`hideDownloadModal(); !previewBtn && previewAudio.paused`), 'vista previa: se para al cerrar el modal');
+    ok(await c.eval(`DPWPlayer.toggle(document.querySelector('#dl-modal-links .pv-btn')); document.querySelector('#dl-modal-links .pv-btn').classList.contains('playing')`), 'vista previa: al pulsar se pone a sonar');
+    ok(await c.eval(`!document.getElementById('player-bar').classList.contains('hidden') && document.getElementById('pb-sub').textContent.includes('BPM SUPREME')`), 'vista previa: aparece la barra del reproductor con la cancion');
+    ok(await c.eval(`hideDownloadModal(); !!DPWPlayer.current()`), 'vista previa: sigue en la barra al cerrar la ventana');
+    ok(await c.eval(`DPWPlayer.stop(); !DPWPlayer.current() && document.getElementById('player-bar').classList.contains('hidden')`), 'vista previa: el boton cerrar de la barra la para');
+    ok(await c.eval(`showDownloadModal('BPM SUPREME','2026-09-01'); const f = document.querySelector('#dl-modal-links .fav-btn'); f.click(); f.classList.contains('is-fav') && document.getElementById('fav-count').textContent === '1'`), 'favoritos: el corazon guarda la cancion');
+    ok(await c.eval(`showFavModal(); document.querySelectorAll('#fav-rows > div').length === 1`), 'favoritos: aparece en MIS FAVORITOS');
+    ok(await c.eval(`document.querySelector('#fav-rows .fav-btn').click(); hideFavModal(); hideDownloadModal(); DPWLibrary.favorites().length === 0`), 'favoritos: se quita con el corazon');
     ok((await webLogin(c, 'demo', 'demo123')) !== 'OK', 'los usuarios de prueba antiguos (demo/demo123) ya no entran');
 
     await adminLogin(c, ADMIN, ADMIN_PASS);
@@ -303,6 +308,8 @@ async function main() {
     const passOld = await createMember(c, 'djviejo', '2020-01-01');
     ok(await c.eval(`MEMBERS.list.length`) === 3, 'lista de suscriptores con 3');
     ok(/1/.test(await c.eval(`document.getElementById('stat-inactive').textContent`)), 'cuenta 1 caducado');
+    ok(await c.eval(`openRenewals(); const r = document.getElementById('renewals-list'); closeModalEl('renewals-modal'); r.querySelectorAll(':scope > div').length === 1 && /djviejo/.test(r.textContent) && /Vencida hace/.test(r.textContent)`), 'avisos de renovacion: sale el vencido (y no los que vencen dentro de un año)');
+    ok(/djviejo@example\.com/.test(await c.eval(`document.querySelector('#renewals-list a[href^="mailto:"]').getAttribute('href')`)) && /paypal\.me/.test(await c.eval(`renewalMessage(MEMBERS.list.find(m => m.user === 'djviejo'))`)), 'avisos de renovacion: email con el mensaje y el enlace de pago');
     const keysText = await c.eval(MOCK('keys.json'));
     ok(!/djprueba|example\.com/.test(keysText), 'keys.json no muestra nombres ni emails de suscriptores');
 

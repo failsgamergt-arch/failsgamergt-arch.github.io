@@ -283,6 +283,7 @@ input.inp::placeholder,textarea.inp::placeholder{color:#52525b}
           <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
           <input type="text" id="search-input" placeholder="Buscar suscriptor..." class="inp sm:w-56 pl-10">
         </div>
+        <button data-action="renewals-open" class="btn btn-ghost" id="renewals-btn">AVISOS DE RENOVACION</button>
         <button data-action="member-new" class="btn btn-primary">+ NUEVO</button>
       </div>
     </div>
@@ -398,6 +399,18 @@ input.inp::placeholder,textarea.inp::placeholder{color:#52525b}
   <div class="flex gap-3 mt-6">
     <button class="btn btn-primary flex-1 py-3" data-action="renew-save">RENOVAR</button>
     <button class="btn btn-ghost flex-1 py-3" data-action="modal-close" data-modal="renew-modal">CANCELAR</button>
+  </div>
+</div>
+</div>
+
+<!-- RENEWAL REMINDERS: who expires soon / already expired, with a ready message -->
+<div class="fixed inset-0 z-[100] hidden items-center justify-center modal-backdrop" id="renewals-modal">
+<div class="modal-content card p-6 sm:p-7 w-full max-w-2xl mx-4 shadow-2xl max-h-[85vh] overflow-y-auto">
+  <h3 class="text-base font-black tracking-wider text-brand-neon mb-1">AVISOS DE RENOVACION</h3>
+  <p class="text-xs text-zinc-400 mb-4">Quien vence en los proximos <b class="text-zinc-200">15 dias</b> y quien ya esta vencido. Copia el mensaje o pulsa EMAIL (se abre tu correo con el mensaje escrito).</p>
+  <div id="renewals-list" class="space-y-3"></div>
+  <div class="flex gap-3 mt-6">
+    <button class="btn btn-ghost flex-1 py-3" data-action="modal-close" data-modal="renewals-modal">CERRAR</button>
   </div>
 </div>
 </div>
@@ -674,6 +687,7 @@ function renderMembers() {
   const expired = list.filter(m => m.exp < today);
   $('stat-total').textContent = list.length;
   $('stat-active').textContent = list.length - expired.length;
+  renderRenewalsButton();
   $('stat-inactive').textContent = expired.length;
   $('members-expired').innerHTML = expired.length
     ? '<div class="rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-xs font-bold text-red-300 flex flex-wrap items-center justify-between gap-3"><span>' + expired.length + ' suscripcion(es) vencida(s): siguen pudiendo entrar y descargar hasta que las renueves o las quites.</span><button class="btn btn-danger" data-action="members-purge">QUITAR VENCIDOS</button></div>'
@@ -800,6 +814,59 @@ async function saveMember() {
     meta: Object.assign({}, meta, { [id]: { user, email, note, created: DPW.todayISO() } })
   }), 'nuevo suscriptor ' + user);
   if (ok) showCredentials(user, pass, exp);
+}
+
+// ---------------------------------------------------------------- avisos de renovacion
+const RENEW_WINDOW_DAYS = 15;
+const PAYPAL_URL = 'https://paypal.me/djpoolworld/100';
+function renewalCandidates() {
+  const today = DPW.todayISO(), limit = DPW.addDays(today, RENEW_WINDOW_DAYS);
+  return MEMBERS.list.filter(m => m.exp <= limit).sort((a, b) => a.exp.localeCompare(b.exp));
+}
+function daysBetween(a, b) { return Math.round((new Date(b + 'T12:00:00Z') - new Date(a + 'T12:00:00Z')) / 86400000); }
+function renewalMessage(m) {
+  const today = DPW.todayISO();
+  const when = m.exp < today ? 'vencio el ' + DPW.formatDate(m.exp) : 'vence el ' + DPW.formatDate(m.exp);
+  return 'Hola ' + m.user + ',\n\n' +
+    'Tu suscripcion a DJ POOL WORLD ' + when + '.\n' +
+    'Para renovarla un año (100€) puedes pagar por PayPal: ' + PAYPAL_URL + '\n' +
+    'y enviarnos el comprobante a djpoolworld@gmail.com. Mantienes el mismo usuario y contraseña.\n\n' +
+    'Gracias por seguir con nosotros.\nDJ POOL WORLD';
+}
+function renderRenewalsButton() {
+  const n = renewalCandidates().length;
+  const b = $('renewals-btn');
+  if (b) b.textContent = 'AVISOS DE RENOVACION' + (n ? ' (' + n + ')' : '');
+}
+function openRenewals() {
+  const list = renewalCandidates();
+  const today = DPW.todayISO();
+  $('renewals-list').innerHTML = list.length ? list.map(m => {
+    const d = daysBetween(today, m.exp);
+    const state = d < 0 ? '<span class="text-red-400">Vencida hace ' + (-d) + ' dia' + (d === -1 ? '' : 's') + '</span>'
+      : d === 0 ? '<span class="text-amber-400">Vence hoy</span>'
+      : '<span class="text-amber-400">Vence en ' + d + ' dia' + (d === 1 ? '' : 's') + '</span>';
+    const mail = m.email ? 'mailto:' + encodeURIComponent(m.email).replace(/%40/g, '@') + '?subject=' + encodeURIComponent('Tu suscripcion a DJ POOL WORLD') + '&body=' + encodeURIComponent(renewalMessage(m)) : '';
+    return '<div class="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4">' +
+      '<div class="flex flex-wrap items-center justify-between gap-2">' +
+        '<div><p class="font-bold text-white">' + esc(m.user) + '</p><p class="text-[11px] text-zinc-500">' + esc(m.email || 'sin email') + ' · ' + DPW.formatDate(m.exp) + '</p></div>' +
+        '<p class="text-xs font-bold">' + state + '</p>' +
+      '</div>' +
+      '<div class="flex flex-wrap gap-2 mt-3">' +
+        '<button class="btn btn-ghost !py-1.5" data-action="renewal-copy" data-id="' + esc(m.id) + '">COPIAR MENSAJE</button>' +
+        (mail ? '<a class="btn btn-ghost !py-1.5" href="' + esc(mail) + '">EMAIL</a>' : '') +
+        '<button class="btn btn-primary !py-1.5" data-action="member-renew" data-id="' + esc(m.id) + '">RENOVAR</button>' +
+      '</div></div>';
+  }).join('') : '<p class="text-sm text-zinc-500 text-center py-6">Nadie vence en los proximos ' + RENEW_WINDOW_DAYS + ' dias.</p>';
+  openModalEl('renewals-modal');
+}
+function copyRenewal(id) {
+  const m = findMember(id);
+  if (!m) return;
+  const text = renewalMessage(m);
+  (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(
+    () => toast('Mensaje para ' + m.user + ' copiado', 'ok'),
+    () => { promptBox({ title: 'MENSAJE PARA ' + m.user.toUpperCase(), label: 'COPIALO', value: text }); });
 }
 
 let renewing = null; // { id, user, exp }
@@ -1627,7 +1694,9 @@ document.addEventListener('click', e => {
     case 'member-new': openMemberModal(null); break;
     case 'member-edit': openMemberModal(d.id); break;
     case 'member-save': saveMember(); break;
-    case 'member-renew': openRenewModal(d.id); break;
+    case 'member-renew': closeModalEl('renewals-modal'); openRenewModal(d.id); break;
+    case 'renewals-open': openRenewals(); break;
+    case 'renewal-copy': copyRenewal(d.id); break;
     case 'renew-save': saveRenew(); break;
     case 'period-pick': pickPeriod(el); break;
     case 'period-custom': { const i = $(d.target); el.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('!border-brand-neon', b === el)); i.focus(); if (i.showPicker) { try { i.showPicker(); } catch (e) { /* algunos navegadores no lo permiten */ } } break; }
