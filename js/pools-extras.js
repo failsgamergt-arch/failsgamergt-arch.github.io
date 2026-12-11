@@ -355,7 +355,7 @@ function renderHeroCta() {
 // ESTADISTICAS DE VISITAS (Cloudflare Web Analytics: sin cookies, gratis)
 // Para activarlas: poner el token del sitio (dash.cloudflare.com -> Web Analytics -> Add a site) aqui.
 // ============================================================
-const ANALYTICS_TOKEN = '';
+const ANALYTICS_TOKEN = 'b38e880570b646fc843d87fa0f5159e4';
 (function loadAnalytics() {
   if (!/^[0-9a-f]{32}$/.test(ANALYTICS_TOKEN) || location.hostname !== 'djpoolworld.com') return;
   const s = document.createElement('script');
