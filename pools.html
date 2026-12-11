@@ -67,8 +67,15 @@ tailwind.config = {
 
 /* Animated gradient background */
 @keyframes gradientShift{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
-body::before{content:'';position:fixed;inset:0;z-index:-3;background:#030312 url('fondo.jpg?v=3') center/cover no-repeat}
+body::before{content:'';position:fixed;inset:0;z-index:-3;background:#030312 url('fondo.jpg?v=3') center/cover no-repeat;transform-origin:50% 60%;will-change:transform;animation:bgDrift 70s ease-in-out infinite alternate}
 body::after{content:'';position:fixed;inset:0;z-index:-2;background:linear-gradient(180deg,rgba(3,3,18,.35) 0%,rgba(3,3,18,.5) 50%,rgba(3,3,18,.7) 100%)}
+/* Fondo vivo: la Tierra se acerca y gira muy despacio, el anillo late y un barrido de luz la cruza */
+@keyframes bgDrift{0%{transform:scale(1.04) rotate(0deg) translate3d(0,0,0)}50%{transform:scale(1.1) rotate(.6deg) translate3d(-1%,-.6%,0)}100%{transform:scale(1.16) rotate(-.4deg) translate3d(1%,-1.2%,0)}}
+.bg-glow{position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse 70% 45% at 50% 62%,rgba(56,189,248,.16),rgba(37,99,235,.08) 45%,transparent 70%);mix-blend-mode:screen;animation:bgPulse 9s ease-in-out infinite}
+@keyframes bgPulse{0%,100%{opacity:.35}50%{opacity:1}}
+.bg-sweep{position:fixed;inset:-20% -60%;z-index:-1;pointer-events:none;background:linear-gradient(105deg,transparent 42%,rgba(125,211,252,.10) 48%,rgba(244,114,182,.08) 51%,transparent 57%);mix-blend-mode:screen;animation:bgSweep 16s ease-in-out infinite}
+@keyframes bgSweep{0%{transform:translateX(-45%)}55%,100%{transform:translateX(45%)}}
+@media (prefers-reduced-motion:reduce){body::before,.bg-glow,.bg-sweep{animation:none}}
 @keyframes twinkle{0%,100%{opacity:var(--tw-base)}50%{opacity:0.02}}
 @keyframes shootingStar{0%{transform:translateX(0) translateY(0);opacity:1}70%{opacity:1}100%{transform:translateX(300px) translateY(300px);opacity:0}}
 @keyframes eqBounce{0%,100%{transform:scaleY(0.3)}50%{transform:scaleY(1)}}
@@ -107,6 +114,9 @@ body::after{content:'';position:fixed;inset:0;z-index:-2;background:linear-gradi
 </head>
 <body class="bg-[#030312] text-zinc-100 font-sans min-h-screen antialiased selection:bg-brand-neon selection:text-white overflow-x-hidden">
 
+<!-- Fondo vivo: brillo que late sobre el anillo de la Tierra + barrido de luz -->
+<div class="bg-glow" aria-hidden="true"></div>
+<div class="bg-sweep" aria-hidden="true"></div>
 <!-- Nebula / cosmic glow blobs -->
 <div class="aurora" style="width:700px;height:600px;top:-5%;left:-10%;background:radial-gradient(ellipse,rgba(0,200,240,.35),rgba(0,120,200,.1) 50%,transparent 70%);animation:auroraA 25s ease-in-out infinite"></div>
 <div class="aurora" style="width:800px;height:650px;top:20%;right:-15%;background:radial-gradient(ellipse,rgba(236,72,153,.16),rgba(150,20,110,.05) 50%,transparent 70%);animation:auroraB 30s ease-in-out infinite"></div>
@@ -777,13 +787,16 @@ function attachPreviews(poolName, date, trackList) {
   loadPreviewMap(date).then(map => {
     if (!map || token !== previewToken) return;
     document.querySelectorAll('#dl-modal-links .pv-slot').forEach(slot => {
-      const url = previewUrl(map, poolName, trackList[Number(slot.dataset.i)]);
-      if (!url) return;
-      const playing = previewBtn && previewAudio && !previewAudio.paused && previewBtn.dataset.src === url;
-      slot.innerHTML = '<button type="button" data-action="preview" data-src="' + esc(url) + '" class="pv-btn' + (playing ? ' playing' : '') + '" title="Escuchar 30 s" aria-label="Escuchar 30 segundos">' + PREVIEW_ICONS + '</button>';
-      if (playing) previewBtn = slot.firstChild;
+      fillPreviewSlot(slot, previewUrl(map, poolName, trackList[Number(slot.dataset.i)]));
     });
   });
+}
+// Pone el boton de play en un hueco (si la cancion tiene trozo). Si es la que suena, sigue marcada.
+function fillPreviewSlot(slot, url) {
+  if (!url) return;
+  const playing = previewBtn && previewAudio && !previewAudio.paused && previewBtn.dataset.src === url;
+  slot.innerHTML = '<button type="button" data-action="preview" data-src="' + esc(url) + '" class="pv-btn' + (playing ? ' playing' : '') + '" title="Escuchar 30 s" aria-label="Escuchar 30 segundos">' + PREVIEW_ICONS + '</button>';
+  if (playing) previewBtn = slot.firstChild;
 }
 function setPreviewState(btn, state) {
   if (!btn) return;
@@ -827,6 +840,7 @@ function handleSongSearch(query) {
   clearTimeout(searchTimeout);
   const results = document.getElementById('search-results');
   if (!query || query.trim().length < 2) {
+    stopSearchPreview();
     results.classList.add('hidden');
     results.innerHTML = '';
     return;
@@ -852,23 +866,45 @@ function handleSongSearch(query) {
     } else {
       const needle = new RegExp('(' + query.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi');
       const highlight = text => text.split(needle).map((part, i) => i % 2 ? '<span class="search-highlight">' + esc(part) + '</span>' : esc(part)).join('');
+      // Cada fila: hueco del play (nota musical hasta que se sabe si hay trozo) + boton que abre la descarga.
       results.innerHTML =
         '<div class="px-4 py-2 border-b border-zinc-800 text-[10px] font-bold tracking-widest text-zinc-500">' + matches.length + (matches.length >= 50 ? '+' : '') + ' RESULTADOS</div>' +
-        matches.map(m => {
+        matches.map((m, i) => {
           const highlighted = highlight(m.track.replace(/\.(mp3|wav)$/i, ''));
-          return '<button type="button" data-action="search-hit" data-pool="' + esc(m.pool) + '" data-date="' + esc(m.date) + '" class="flex items-start gap-3 px-4 py-2.5 w-full text-left hover:bg-zinc-800/50 transition-colors">' +
-            '<svg class="w-4 h-4 text-zinc-600 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/></svg>' +
-            '<div class="flex-1 min-w-0">' +
+          return '<div class="flex items-start gap-3 px-4 py-2.5 hover:bg-zinc-800/50 transition-colors">' +
+            '<span class="pv-slot search-pv flex-shrink-0 w-[22px] h-[22px] flex items-center justify-center" data-i="' + i + '">' +
+              '<svg class="w-4 h-4 text-zinc-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/></svg>' +
+            '</span>' +
+            '<button type="button" data-action="search-hit" data-pool="' + esc(m.pool) + '" data-date="' + esc(m.date) + '" class="flex-1 min-w-0 text-left">' +
               '<p class="text-xs text-zinc-200 truncate">' + highlighted + '</p>' +
               '<p class="text-[10px] text-zinc-500 mt-0.5">' + esc(m.pool) + ' - ' + DPW.formatDate(m.date) + '</p>' +
-            '</div>' +
-          '</button>';
+            '</button>' +
+          '</div>';
         }).join('');
+      attachSearchPreviews(matches);
     }
     results.classList.remove('hidden');
   }, 250);
 }
+// Play en los resultados del buscador: carga los trozos de cada dia que sale (una vez por dia).
+let searchPreviewToken = 0;
+function attachSearchPreviews(matches) {
+  const token = ++searchPreviewToken;
+  const dates = [...new Set(matches.map(m => m.date))];
+  dates.forEach(date => loadPreviewMap(date).then(map => {
+    if (!map || token !== searchPreviewToken) return;
+    document.querySelectorAll('#search-results .search-pv').forEach(slot => {
+      const m = matches[Number(slot.dataset.i)];
+      if (m && m.date === date) fillPreviewSlot(slot, previewUrl(map, m.pool, m.track));
+    });
+  }));
+}
+// Si suena un trozo de los resultados y estos se cierran, se para (no queda sonando sin boton visible).
+function stopSearchPreview() {
+  if (previewBtn && previewBtn.closest('#search-results')) stopPreview();
+}
 function hideSearchResults() {
+  stopSearchPreview();
   document.getElementById('search-results').classList.add('hidden');
   document.getElementById('song-search').value = '';
 }
@@ -881,6 +917,7 @@ document.addEventListener('click', (e) => {
   const searchArea = document.getElementById('song-search');
   const searchResults = document.getElementById('search-results');
   if (searchArea && searchResults && !searchArea.contains(e.target) && !searchResults.contains(e.target)) {
+    stopSearchPreview();
     searchResults.classList.add('hidden');
   }
 });
@@ -928,18 +965,23 @@ function filterPool(pool) {
   window.scrollTo({ top: bar.getBoundingClientRect().top + window.scrollY - 110, behavior: 'smooth' });
 }
 
+// Todos los dias publicados, de todos los meses (del mas reciente al mas antiguo)
+function allDays() {
+  return MONTHS.reduce((acc, m) => acc.concat(DPW.monthDays(DATA, m.id)), []);
+}
+
+// Sin filtro: el mes elegido. Con una pool elegida: TODAS sus fechas, de todos los meses.
 function refreshView() {
   const month = monthById(currentMonth);
   const days = DPW.monthDays(DATA, currentMonth);
-  if (currentPool && !days.some(d => d.pools.includes(currentPool))) currentPool = null;
-  document.getElementById('hero-title').textContent = month.label + ' | ' + (currentPool || 'POOLS');
-  updateStats(days);
-  renderDropdown(days);
-  renderFilterBar(days, month);
-  const shown = currentPool
-    ? days.filter(d => d.pools.includes(currentPool)).map(d => Object.assign({}, d, { pools: [currentPool] }))
-    : days;
-  renderSections(shown);
+  const everyDay = allDays();
+  if (currentPool && !everyDay.some(d => d.pools.includes(currentPool))) currentPool = null;
+  const poolDays = currentPool ? everyDay.filter(d => d.pools.includes(currentPool)) : null;
+  document.getElementById('hero-title').textContent = currentPool ? currentPool + ' | TODAS LAS FECHAS' : month.label + ' | POOLS';
+  updateStats(poolDays || days);
+  renderDropdown(everyDay);
+  renderFilterBar(poolDays);
+  renderSections(poolDays ? poolDays.map(d => Object.assign({}, d, { pools: [currentPool] })) : days);
   renderArchiveBottom();
 }
 
@@ -964,25 +1006,26 @@ function monthPools(days) {
   return [...set].sort((a, b) => a.localeCompare(b));
 }
 
-function renderFilterBar(days, month) {
+function renderFilterBar(poolDays) {
   const bar = document.getElementById('pool-filter-bar');
-  if (!currentPool) { bar.className = 'hidden'; bar.innerHTML = ''; return; }
-  const count = days.filter(d => d.pools.includes(currentPool)).length;
-  bar.className = 'flex flex-wrap items-center justify-between gap-3 px-5 py-3 rounded-xl border border-fuchsia-500/40 bg-fuchsia-500/10 backdrop-blur-sm fade-up';
+  if (!currentPool || !poolDays) { bar.className = 'hidden'; bar.innerHTML = ''; return; }
+  const count = poolDays.length;
+  const months = new Set(poolDays.map(d => d.date.slice(0, 7))).size;
+  bar.className = 'flex flex-wrap items-center justify-between gap-3 px-5 py-3 rounded-xl border border-fuchsia-500/40 bg-[#140a1e]/85 backdrop-blur-sm fade-up';
   bar.innerHTML =
     '<div class="flex items-center gap-2.5 text-xs font-black tracking-widest">' +
       '<svg class="w-4 h-4 text-fuchsia-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>' +
       '<span class="text-zinc-400">MOSTRANDO</span><span class="text-fuchsia-400">' + esc(currentPool) + '</span>' +
-      '<span class="text-zinc-500">· ' + count + ' FECHAS · ' + esc(month.label) + '</span>' +
+      '<span class="text-zinc-500">· ' + count + (count === 1 ? ' FECHA' : ' FECHAS') + ' · ' + months + (months === 1 ? ' MES' : ' MESES') + '</span>' +
     '</div>' +
     '<button type="button" data-action="pool" data-value="" class="px-4 py-1.5 rounded-lg border border-zinc-700 text-[11px] font-black tracking-widest text-zinc-300 hover:border-brand-neon hover:text-brand-neon transition-all">VER TODAS LAS POOLS</button>';
 }
 
 const TAG_ICON = '<svg class="w-3 h-3 flex-shrink-0 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>';
 
-function renderDropdown(days) {
-  const pools = monthPools(days);
-  const month = monthById(currentMonth);
+// El menu POOLS lista las pools de todos los meses (al elegir una se ven todas sus fechas).
+function renderDropdown(everyDay) {
+  const pools = monthPools(everyDay);
   const poolItem = (p, label) => {
     const active = (p || null) === currentPool;
     return '<a href="#" data-action="pool" data-value="' + esc(p || '') + '" class="flex items-center gap-2 px-3 py-2 rounded text-[11px] tracking-wider font-extrabold transition-all duration-150 ' +
@@ -990,7 +1033,7 @@ function renderDropdown(days) {
       TAG_ICON + esc(label || p) + '</a>';
   };
   document.getElementById('pools-dropdown').innerHTML =
-    '<div class="px-3 pt-1 pb-2 mb-1 border-b border-zinc-800"><span class="text-[10px] font-black tracking-widest text-zinc-500">' + pools.length + ' POOLS · ' + esc(month.label) + '</span></div>' +
+    '<div class="px-3 pt-1 pb-2 mb-1 border-b border-zinc-800"><span class="text-[10px] font-black tracking-widest text-zinc-500">' + pools.length + ' POOLS · TODAS SUS FECHAS</span></div>' +
     '<div class="mb-1">' + poolItem(null, 'TODAS LAS POOLS') + '</div>' +
     '<div class="grid grid-cols-2 gap-0.5">' + pools.map(p => poolItem(p)).join('') + '</div>';
 
@@ -1027,10 +1070,11 @@ function renderArchiveBottom() {
         '<svg class="w-5 h-5 text-fuchsia-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>' +
         '<h2 class="text-lg sm:text-xl font-black tracking-widest text-white">ARCHIVO</h2>' +
       '</div>' +
-      '<p class="text-xs text-zinc-500 font-bold tracking-wider mb-6">Fin de ' + esc(monthById(currentMonth).label) + '. Elige otro mes:</p>' +
+      '<p class="text-xs text-zinc-500 font-bold tracking-wider mb-6">' +
+        (currentPool ? 'Fin de las fechas de ' + esc(currentPool) + '. Elige un mes para ver todas las pools:' : 'Fin de ' + esc(monthById(currentMonth).label) + '. Elige otro mes:') + '</p>' +
       '<div class="flex flex-wrap items-center justify-center gap-2 mb-6">' +
         MONTHS.map(m => {
-          const active = m.id === currentMonth;
+          const active = !currentPool && m.id === currentMonth;
           return '<button type="button" data-action="month" data-value="' + esc(m.id) + '" class="px-4 py-2 rounded-full text-[11px] font-black tracking-widest transition-all ' +
             (active ? 'bg-brand-neon text-white shadow-[0_0_15px_rgba(37,99,235,.4)]' : 'border border-zinc-700 text-zinc-400 hover:border-fuchsia-400 hover:text-fuchsia-300') + '">' + esc(m.label) + '</button>';
         }).join('') +
@@ -1087,7 +1131,7 @@ function renderSections(dates) {
           '<span>' + dt.day + '</span><span class="mx-2 text-zinc-500 font-normal">|</span><span>' + dt.monthName + '</span><span class="mx-2 text-zinc-500 font-normal">|</span><span>' + dt.year.slice(2) + '</span>' +
         '</div>' +
       '</div>' +
-      '<div class="relative rounded-3xl border border-brand-neon bg-[#0c0c14]/35 p-3 sm:p-5 lg:p-6 shadow-[0_0_25px_rgba(37,99,235,0.15),0_0_40px_rgba(236,72,153,0.06)] card-hover overflow-hidden">' +
+      '<div class="relative rounded-3xl border border-brand-neon bg-[#0a0a16]/80 p-3 sm:p-5 lg:p-6 shadow-[0_0_25px_rgba(37,99,235,0.15),0_0_40px_rgba(236,72,153,0.06)] card-hover overflow-hidden">' +
         '<div class="relative group/tabs">' +
           '<button onclick="scrollTabs(\'' + idx + '\',-1)" class="tab-arrow tab-arrow-left absolute left-0 top-0 bottom-0 z-10 w-10 flex items-center justify-center bg-gradient-to-r from-[#050510]/90 via-[#050510]/60 to-transparent opacity-0 pointer-events-none transition-opacity duration-200" aria-label="Anterior">' +
             '<svg class="w-5 h-5 text-brand-neon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"/></svg>' +
