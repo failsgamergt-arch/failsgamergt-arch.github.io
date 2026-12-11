@@ -106,6 +106,8 @@ body::after{content:'';position:fixed;inset:0;z-index:-2;background:linear-gradi
 .pv-btn .i-pause,.pv-btn.playing .i-play{display:none}
 .pv-btn.playing .i-pause{display:block}
 .pv-btn.loading{animation:pulseNeon 1s ease-in-out infinite}
+/* Menu de cuenta: en movil se abre con un toque (no hay raton para el hover) */
+#user-area.open #user-dropdown{opacity:1;visibility:visible;transform:translateY(0)}
 
 /* Tab arrows */
 .tab-arrow{cursor:pointer}
@@ -176,23 +178,23 @@ body::after{content:'';position:fixed;inset:0;z-index:-2;background:linear-gradi
 <!-- ========== HEADER ========== -->
 <header class="sticky top-0 z-50 bg-[#0c0c0f]/95 backdrop-blur-md border-b border-zinc-900/80 transition-shadow duration-300" id="main-header">
 <div class="max-w-[1560px] mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
-  <a class="flex items-center gap-3 group" href="pools.html">
-    <div class="flex items-end gap-[2px] h-6 group-hover:opacity-80 transition-opacity">
+  <a class="flex items-center gap-2 sm:gap-3 group min-w-0" href="pools.html">
+    <div class="hidden sm:flex items-end gap-[2px] h-6 group-hover:opacity-80 transition-opacity">
       <span class="w-[3px] rounded-sm bg-brand-neon origin-bottom" style="height:10px;animation:eqBounce 0.8s ease-in-out infinite"></span>
       <span class="w-[3px] rounded-sm bg-brand-neon origin-bottom" style="height:18px;animation:eqBounce 0.8s ease-in-out infinite 0.15s"></span>
       <span class="w-[3px] rounded-sm bg-brand-neon origin-bottom" style="height:12px;animation:eqBounce 0.8s ease-in-out infinite 0.3s"></span>
       <span class="w-[3px] rounded-sm bg-brand-neon origin-bottom" style="height:22px;animation:eqBounce 0.8s ease-in-out infinite 0.45s"></span>
       <span class="w-[3px] rounded-sm bg-brand-neon origin-bottom" style="height:8px;animation:eqBounce 0.8s ease-in-out infinite 0.6s"></span>
     </div>
-    <div class="flex items-center tracking-tight gap-1.5">
-      <span class="text-xl sm:text-2xl font-black text-white tracking-wider group-hover:text-zinc-200 transition-colors">DJ POOL</span>
-      <svg class="w-4 h-4 sm:w-5 sm:h-5 text-brand-neon" fill="currentColor" viewBox="0 0 24 24"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
-      <span class="text-xl sm:text-2xl font-black text-brand-neon group-hover:text-brand-neonHover transition-colors">WORLD</span>
-      <img src="logo-dpw.png" alt="DJ Pool World" class="w-14 h-14 sm:w-16 sm:h-16 ml-1 drop-shadow-[0_0_10px_rgba(37,99,235,.5)] group-hover:scale-110 transition-transform duration-300">
+    <div class="flex items-center tracking-tight gap-1 sm:gap-1.5 whitespace-nowrap">
+      <span class="text-lg sm:text-xl lg:text-2xl font-black text-white tracking-wide lg:tracking-wider group-hover:text-zinc-200 transition-colors">DJ POOL</span>
+      <svg class="w-3.5 h-3.5 sm:w-5 sm:h-5 text-brand-neon flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+      <span class="text-lg sm:text-xl lg:text-2xl font-black text-brand-neon group-hover:text-brand-neonHover transition-colors">WORLD</span>
+      <img src="logo-dpw.png" alt="DJ Pool World" class="w-10 h-10 sm:w-12 sm:h-12 lg:w-16 lg:h-16 ml-0.5 sm:ml-1 flex-shrink-0 drop-shadow-[0_0_10px_rgba(37,99,235,.5)] group-hover:scale-110 transition-transform duration-300">
     </div>
   </a>
 
-  <nav class="hidden lg:flex items-center gap-7 text-[13px] font-bold tracking-widest text-zinc-300">
+  <nav class="hidden xl:flex items-center gap-5 2xl:gap-7 text-[12px] 2xl:text-[13px] font-bold tracking-widest text-zinc-300 whitespace-nowrap">
     <div class="relative group">
       <button class="flex items-center gap-1.5 text-brand-neon hover:text-brand-neonHover transition-colors py-2" type="button">
         <span>POOLS</span>
@@ -214,25 +216,26 @@ body::after{content:'';position:fixed;inset:0;z-index:-2;background:linear-gradi
     <a class="hidden hover:text-brand-neon transition-colors duration-200 py-2 relative after:absolute after:bottom-0 after:left-0 after:w-0 after:h-[2px] after:bg-brand-neon after:transition-all after:duration-300 hover:after:w-full" href="admin.html" id="nav-admin">ADMIN</a>
   </nav>
 
-  <div class="flex items-center gap-4 sm:gap-6">
+  <div class="flex items-center gap-2 sm:gap-4 2xl:gap-6 flex-shrink-0">
     <button id="btn-subscribe" onclick="showSubscribeModal()" class="hidden sm:inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-gradient-to-r from-fuchsia-600 to-pink-600 text-white text-xs font-black tracking-widest hover:from-fuchsia-500 hover:to-pink-500 transition-all duration-200 shadow-[0_0_14px_rgba(236,72,153,.35)] hover:shadow-[0_0_22px_rgba(236,72,153,.55)]">SUSCRIBIRSE</button>
     <!-- User dropdown -->
     <div class="relative group" id="user-area">
       <button class="flex items-center gap-2 text-xs sm:text-sm font-bold tracking-wider text-zinc-200 hover:text-brand-neon transition-colors duration-200 py-2" type="button" id="btn-login">
         <svg class="w-5 h-5 text-brand-neon fill-current" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
-        <span class="hidden sm:inline" id="user-display">MI CUENTA</span>
+        <span class="hidden lg:inline" id="user-display">MI CUENTA</span>
         <span class="hidden px-1.5 py-0.5 rounded text-[9px] font-black bg-brand-neon text-black tracking-wider" id="admin-badge">ADMIN</span>
         <svg class="w-3.5 h-3.5 fill-current transition-transform duration-300 group-hover:rotate-180 text-zinc-500" viewBox="0 0 20 20"><path clip-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" fill-rule="evenodd"/></svg>
       </button>
       <div class="absolute right-0 top-full mt-1 w-56 rounded-md bg-[#16161b] border border-zinc-700/80 shadow-2xl py-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50 translate-y-1 group-hover:translate-y-0" id="user-dropdown"></div>
     </div>
     <!-- Mobile menu -->
-    <button onclick="document.getElementById('mobile-nav').classList.toggle('hidden')" class="lg:hidden text-zinc-400 hover:text-white p-2 transition-colors">
+    <button onclick="document.getElementById('mobile-nav').classList.toggle('hidden')" class="xl:hidden text-zinc-400 hover:text-white p-2 transition-colors">
       <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
     </button>
   </div>
 </div>
-<div id="mobile-nav" class="hidden lg:hidden px-6 pb-4 space-y-1 border-t border-zinc-800/50 slide-down">
+<div id="mobile-nav" class="hidden xl:hidden px-6 pb-4 space-y-1 border-t border-zinc-800/50 slide-down max-h-[calc(100vh-5rem)] overflow-y-auto">
+  <button id="mobile-subscribe" type="button" onclick="document.getElementById('mobile-nav').classList.add('hidden'); showSubscribeModal()" class="sm:hidden w-full mt-3 mb-1 py-3 rounded-lg bg-gradient-to-r from-fuchsia-600 to-pink-600 text-white text-xs font-black tracking-widest shadow-[0_0_14px_rgba(236,72,153,.35)]">SUSCRIBIRSE · 100€/AÑO</button>
   <div id="mobile-pools-links"></div>
   <a href="https://djpoolworld.blogspot.com/" target="_blank" class="block py-2.5 text-xs font-bold tracking-widest text-zinc-400 hover:text-brand-neon transition-colors">BLOG</a>
   <a href="https://soundcloud.com/wildsoundsmusic" target="_blank" class="block py-2.5 text-xs font-bold tracking-widest text-zinc-400 hover:text-brand-neon transition-colors">WILD SOUNDS</a>
@@ -333,7 +336,7 @@ body::after{content:'';position:fixed;inset:0;z-index:-2;background:linear-gradi
     <div class="absolute inset-0 overflow-hidden rounded-2xl pointer-events-none">
       <div class="absolute -right-20 -top-20 w-96 h-96 bg-blue-500/5 rounded-full blur-3xl"></div>
       <div class="absolute -left-40 bottom-0 w-80 h-80 bg-brand-neon/3 rounded-full blur-3xl"></div>
-      <div class="absolute right-4 sm:right-10 top-1/2 -translate-y-1/2 w-44 h-44 sm:w-60 sm:h-60 lg:w-80 lg:h-80 opacity-90">
+      <div class="hidden xl:block absolute right-10 top-1/2 -translate-y-1/2 w-80 h-80 opacity-90">
         <img src="logo-dpw.png" alt="DJ Pool World" class="w-full h-full object-contain drop-shadow-[0_0_35px_rgba(37,99,235,.55)]">
       </div>
     </div>
@@ -607,6 +610,7 @@ function updateUserUI() {
 
   if (u) {
     if (btnSub) btnSub.classList.add('!hidden');
+    document.getElementById('mobile-subscribe').classList.add('!hidden');
     el.textContent = u.user.toUpperCase();
     const isAdmin = u.role === 'admin';
     if (isAdmin) {
@@ -633,6 +637,7 @@ function updateUserUI() {
       '<button onclick="logout()" class="' + itemClass + ' text-red-400 hover:bg-red-950 hover:text-red-300">CERRAR SESION</button>';
   } else {
     if (btnSub) btnSub.classList.remove('!hidden');
+    document.getElementById('mobile-subscribe').classList.remove('!hidden');
     el.textContent = 'MI CUENTA';
     badge.classList.add('hidden');
     navAdmin.classList.add('hidden');
@@ -690,8 +695,8 @@ function showDownloadModal(poolName, date) {
               '<div class="flex items-center gap-2 py-1.5 px-2 rounded text-xs text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-200 transition-colors">' +
                 '<span class="text-zinc-600 font-mono text-[10px] w-5 text-right flex-shrink-0">' + (i + 1) + '</span>' +
                 '<span class="pv-slot flex-shrink-0" data-i="' + i + '"></span>' +
-                '<svg class="w-3 h-3 text-zinc-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/></svg>' +
-                '<span class="whitespace-nowrap">' + esc(t.replace(/\.(mp3|wav)$/i, '')) + '</span>' +
+                '<svg class="hidden sm:block w-3 h-3 text-zinc-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/></svg>' +
+                '<span class="min-w-0 break-words leading-snug sm:whitespace-nowrap">' + esc(t.replace(/\.(mp3|wav)$/i, '')) + '</span>' +
               '</div>'
             ).join('') +
           '</div>' +
@@ -909,6 +914,14 @@ function hideSearchResults() {
   document.getElementById('song-search').value = '';
 }
 
+// Menu de cuenta con un toque (movil); se cierra al tocar fuera
+document.addEventListener('click', (e) => {
+  const area = document.getElementById('user-area');
+  if (!area) return;
+  if (e.target.closest('#btn-login')) area.classList.toggle('open');
+  else if (!area.contains(e.target)) area.classList.remove('open');
+});
+
 // Close modals + search
 document.addEventListener('click', (e) => {
   if (e.target.id === 'login-modal') hideLoginModal();
@@ -976,12 +989,12 @@ function refreshView() {
   const days = DPW.monthDays(DATA, currentMonth);
   const everyDay = allDays();
   if (currentPool && !everyDay.some(d => d.pools.includes(currentPool))) currentPool = null;
-  const poolDays = currentPool ? everyDay.filter(d => d.pools.includes(currentPool)) : null;
+  const poolDays = currentPool ? everyDay.filter(d => d.pools.includes(currentPool)).map(d => Object.assign({}, d, { pools: [currentPool] })) : null;
   document.getElementById('hero-title').textContent = currentPool ? currentPool + ' | TODAS LAS FECHAS' : month.label + ' | POOLS';
   updateStats(poolDays || days);
   renderDropdown(everyDay);
   renderFilterBar(poolDays);
-  renderSections(poolDays ? poolDays.map(d => Object.assign({}, d, { pools: [currentPool] })) : days);
+  renderSections(poolDays || days);
   renderArchiveBottom();
 }
 
@@ -1013,10 +1026,10 @@ function renderFilterBar(poolDays) {
   const months = new Set(poolDays.map(d => d.date.slice(0, 7))).size;
   bar.className = 'flex flex-wrap items-center justify-between gap-3 px-5 py-3 rounded-xl border border-fuchsia-500/40 bg-[#140a1e]/85 backdrop-blur-sm fade-up';
   bar.innerHTML =
-    '<div class="flex items-center gap-2.5 text-xs font-black tracking-widest">' +
+    '<div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-black tracking-widest">' +
       '<svg class="w-4 h-4 text-fuchsia-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>' +
-      '<span class="text-zinc-400">MOSTRANDO</span><span class="text-fuchsia-400">' + esc(currentPool) + '</span>' +
-      '<span class="text-zinc-500">· ' + count + (count === 1 ? ' FECHA' : ' FECHAS') + ' · ' + months + (months === 1 ? ' MES' : ' MESES') + '</span>' +
+      '<span class="text-zinc-400">MOSTRANDO</span><span class="text-fuchsia-400 whitespace-nowrap">' + esc(currentPool) + '</span>' +
+      '<span class="text-zinc-400 whitespace-nowrap">· ' + count + (count === 1 ? ' FECHA' : ' FECHAS') + ' · ' + months + (months === 1 ? ' MES' : ' MESES') + '</span>' +
     '</div>' +
     '<button type="button" data-action="pool" data-value="" class="px-4 py-1.5 rounded-lg border border-zinc-700 text-[11px] font-black tracking-widest text-zinc-300 hover:border-brand-neon hover:text-brand-neon transition-all">VER TODAS LAS POOLS</button>';
 }
