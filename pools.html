@@ -557,9 +557,9 @@ function loadData() {
     .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
     .then(json => {
       const v = DPW.validate(json, { public: true });
-      if (v.ok) return json;
-      console.warn('[DPW] pools.json tiene errores; se muestran solo las partes validas:', v.errors);
-      return DPW.sanitize(json, { public: true });
+      if (!v.ok) console.warn('[DPW] pools.json tiene errores; se muestran solo las partes validas:', v.errors);
+      // Lo que un admin oculto (data.hidden) no se enseña en la web: sigue guardado y se puede volver a mostrar.
+      return DPW.visibleView(v.ok ? json : DPW.sanitize(json, { public: true }));
     });
 }
 

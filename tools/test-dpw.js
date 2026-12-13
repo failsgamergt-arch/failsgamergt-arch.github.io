@@ -275,6 +275,35 @@ test('tracks/ (lo que lee la web) esta al dia con pools-tracks.js', () => {
   });
 });
 
+test('ocultar pools en la web (sin borrar)', () => {
+  let d = DPW.emptyData();
+  d = DPW.addArtist(DPW.addArtist(d, 'LATIN BOX'), 'UNLIMITED LATIN');
+  d = DPW.addEntries(d, [
+    { date: '2026-11-10', artist: 'UNLIMITED LATIN', url: 'https://od.lk/d/NTBfMzYxMTc4OTlfUmJlMEY/Unlimited%20Latin%2010%2011%202026.zip' },
+    { date: '2026-11-10', artist: 'LATIN BOX', url: 'https://od.lk/d/NTBfMzYxMTc4OTlfUmJlMEZ/Latin%20Box%2010%2011%202026.zip' },
+    { date: '2026-10-05', artist: 'UNLIMITED LATIN', url: 'https://od.lk/d/NTBfMzYxMTc4OTlfUmJlMEa/Unlimited%20Latin%2005%2010%202026.zip' }
+  ]).data;
+  const h = DPW.setHidden(d, 'UNLIMITED LATIN', '2026-11', true);
+  assert(!d.hidden, 'puro: no cambia el original');
+  assert.deepStrictEqual(h.hidden, [{ artist: 'UNLIMITED LATIN', month: '2026-11' }]);
+  assert(DPW.validate(h).ok && DPW.validate(DPW.publicView(h), { public: true }).ok);
+  assert(DPW.publicView(h).hidden, 'el catalogo publico lleva lo oculto (la web lo necesita)');
+  assert(DPW.isHidden(h, 'UNLIMITED LATIN', '2026-11-10') && !DPW.isHidden(h, 'UNLIMITED LATIN', '2026-10-05'));
+  const v = DPW.visibleView(h);
+  assert(!v.days['2026-11-10']['UNLIMITED LATIN'] && v.days['2026-11-10']['LATIN BOX'] && v.days['2026-10-05']['UNLIMITED LATIN'], 'solo se oculta ese mes');
+  assert(h.days['2026-11-10']['UNLIMITED LATIN'], 'los datos guardados no pierden nada');
+  const all = DPW.setHidden(h, 'UNLIMITED LATIN', '', true);
+  assert(!DPW.visibleView(all).days['2026-10-05'], 'sin mes = todos los meses (dia vacio fuera)');
+  const shown = DPW.setHidden(DPW.setHidden(all, 'UNLIMITED LATIN', '', false), 'UNLIMITED LATIN', '2026-11', false);
+  assert(!shown.hidden && DPW.serialize(shown) === DPW.serialize(d), 'mostrar deja todo como estaba');
+  const renamed = DPW.renameArtist(h, 'UNLIMITED LATIN', 'UNLIMITED');
+  assert.deepStrictEqual(renamed.hidden, [{ artist: 'UNLIMITED', month: '2026-11' }], 'renombrar mantiene lo oculto');
+  assert(!DPW.validate(Object.assign({}, d, { hidden: [{ artist: 'NADIE' }] })).ok, 'oculto de un artista que no existe = error');
+  assert.throws(() => DPW.setHidden(d, 'LATIN BOX', '2026-13', true), /Mes no valido/);
+  assert.deepStrictEqual(DPW.sanitize(h).hidden, h.hidden, 'sanitize lo conserva');
+  assert.strictEqual(DPW.visibleView(d), d, 'sin nada oculto devuelve lo mismo');
+});
+
 test('BPM y tono desde el nombre de la cancion', () => {
   const T = require('../js/dpw-tracks.js');
   const cases = [

@@ -1458,10 +1458,17 @@ function renderArtists() {
   const writable = canWrite();
   $('artists-tbody').innerHTML = STATE.data.artists.map(a => {
     const n = usage[a] || 0;
+    const hidden = DPW.hiddenList(STATE.data).filter(h => h.artist === a);
+    const badges = hidden.map(h =>
+      '<span class="inline-flex items-center gap-1.5 mt-1.5 mr-1.5 px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/40 text-[10px] font-black tracking-widest text-amber-300">' +
+        'OCULTA EN LA WEB: ' + esc(h.month ? DPW.monthLabel(h.month) : 'TODOS LOS MESES') +
+        '<button class="underline hover:text-white" data-action="artist-show" data-artist="' + esc(a) + '" data-month="' + esc(h.month || '') + '"' + (writable ? '' : ' disabled') + '>MOSTRAR</button>' +
+      '</span>').join('');
     return '<tr class="border-b border-zinc-800/50">' +
-      '<td class="px-5 py-3 font-black text-white text-xs tracking-wider">' + esc(a) + '</td>' +
+      '<td class="px-5 py-3 font-black text-white text-xs tracking-wider">' + esc(a) + (badges ? '<div>' + badges + '</div>' : '') + '</td>' +
       '<td class="px-5 py-3 text-xs text-zinc-400">' + n + '</td>' +
       '<td class="px-5 py-3 text-right whitespace-nowrap">' +
+        '<button class="btn btn-ghost !py-1.5" data-action="artist-hide" data-artist="' + esc(a) + '"' + (writable && n ? '' : ' disabled') + ' title="Que no salga en la web (no se borra nada)">OCULTAR</button> ' +
         '<button class="btn btn-ghost !py-1.5" data-action="artist-rename" data-artist="' + esc(a) + '"' + (writable ? '' : ' disabled') + '>RENOMBRAR</button> ' +
         '<button class="btn btn-danger !py-1.5" data-action="artist-del" data-artist="' + esc(a) + '"' + (writable && !n ? '' : ' disabled') + ' title="' + (n ? 'Tiene publicaciones: borralas o renombra el artista' : 'Borrar') + '">BORRAR</button>' +
       '</td></tr>';
@@ -1482,6 +1489,23 @@ async function renameArtistFlow(from) {
   if (to == null || DPW.normalizeArtistName(to) === from) return;
   const res = await publish(fresh => DPW.renameArtist(fresh, from, to), 'renombrar artista ' + from + ' -> ' + DPW.normalizeArtistName(to), 'RENOMBRANDO...');
   if (res) toast('Artista renombrado', 'ok');
+}
+
+// Ocultar en la web (sin borrar): un mes concreto o todos. Se puede volver a mostrar cuando se quiera.
+async function hideArtistFlow(artist) {
+  const months = DPW.listMonths(STATE.data).filter(m => DPW.monthDays(STATE.data, m.id).some(d => d.pools.includes(artist)));
+  const options = months.map(m => '<option value="' + esc(m.id) + '">' + esc(m.label) + '</option>').join('') + '<option value="">TODOS LOS MESES</option>';
+  const ok = await confirmBox('OCULTAR ' + artist,
+    '<p class="mb-3">Sus publicaciones <b class="text-white">no se borran</b>: dejan de salir en la web (y en el buscador) hasta que pulses MOSTRAR aqui.</p>' +
+    '<label class="lbl" for="hide-month">QUE MES</label><select id="hide-month" class="inp">' + options + '</select>', 'OCULTAR');
+  if (!ok) return;
+  const month = $('hide-month').value;
+  const res = await publish(fresh => DPW.setHidden(fresh, artist, month, true), 'ocultar ' + artist + ' en la web (' + (month || 'todos los meses') + ')', 'OCULTANDO...');
+  if (res) toast(artist + ' oculta en la web' + (month ? ' (' + DPW.monthLabel(month) + ')' : ''), 'ok');
+}
+async function showArtistFlow(artist, month) {
+  const res = await publish(fresh => DPW.setHidden(fresh, artist, month, false), 'mostrar ' + artist + ' en la web (' + (month || 'todos los meses') + ')', 'MOSTRANDO...');
+  if (res) toast(artist + ' vuelve a salir en la web', 'ok');
 }
 
 async function deleteArtistFlow(name) {
@@ -1686,6 +1710,8 @@ document.addEventListener('click', e => {
     }
     case 'artist-rename': renameArtistFlow(d.artist); break;
     case 'artist-del': deleteArtistFlow(d.artist); break;
+    case 'artist-hide': hideArtistFlow(d.artist); break;
+    case 'artist-show': showArtistFlow(d.artist, d.month); break;
     case 'history-load': loadHistory(); break;
     case 'restore': restoreVersion(d.sha, d.label); break;
     case 'admin-add': addAdminFlow(); break;

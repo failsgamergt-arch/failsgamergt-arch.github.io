@@ -119,8 +119,53 @@
   // ---------------------------------------------------------------- shape
   function emptyData() { return { version: SCHEMA_VERSION, updated: null, artists: [], days: {} }; }
 
+  // ---------------------------------------------------------------- ocultar en la web (sin borrar)
+  // data.hidden = [{ artist, month? }]: esas publicaciones siguen guardadas (panel, enlaces cifrados) pero la
+  // web publica no las enseña. Sin "month" = todos los meses. Solo se guarda si hay alguna.
+  var HIDE_MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
+  function hiddenList(data) {
+    return Array.isArray(data && data.hidden) ? data.hidden.filter(function (h) {
+      return h && typeof h.artist === 'string' && (h.month === undefined || HIDE_MONTH_RE.test(h.month));
+    }) : [];
+  }
+  function canonicalHidden(list) {
+    var seen = {};
+    return list.map(function (h) { return h.month ? { artist: h.artist, month: h.month } : { artist: h.artist }; })
+      .filter(function (h) { var k = h.artist + '|' + (h.month || ''); if (seen[k]) return false; seen[k] = 1; return true; })
+      .sort(function (a, b) { return a.artist.localeCompare(b.artist) || String(a.month || '').localeCompare(String(b.month || '')); });
+  }
+  /** @returns {boolean} si esa pool ese dia esta oculta en la web */
+  function isHidden(data, artist, date) {
+    var m = monthOf(date);
+    return hiddenList(data).some(function (h) { return h.artist === artist && (!h.month || h.month === m); });
+  }
+  /** Oculta (hide=true) o vuelve a mostrar una pool en un mes (month vacio = todos los meses). Pura. */
+  function setHidden(data, artist, month, hide) {
+    requireArtist(data, artist);
+    if (month && !HIDE_MONTH_RE.test(month)) throw new Error('Mes no valido: ' + month);
+    var out = clone(data);
+    var rest = hiddenList(out).filter(function (h) { return !(h.artist === artist && (h.month || '') === (month || '')); });
+    if (hide) rest.push(month ? { artist: artist, month: month } : { artist: artist });
+    out.hidden = canonicalHidden(rest);
+    if (!out.hidden.length) delete out.hidden;
+    return out;
+  }
+  /** Lo que ve la web publica: los datos sin las publicaciones ocultas (dias que se quedan vacios fuera). */
+  function visibleView(data) {
+    var list = hiddenList(data);
+    if (!list.length) return data;
+    var out = clone(data);
+    Object.keys(out.days).forEach(function (date) {
+      Object.keys(out.days[date]).forEach(function (a) { if (isHidden(data, a, date)) delete out.days[date][a]; });
+      if (!Object.keys(out.days[date]).length) delete out.days[date];
+    });
+    return out;
+  }
+
   function canonicalize(data) {
     var out = { version: SCHEMA_VERSION, updated: data.updated || null, artists: [], days: {} };
+    var hidden = canonicalHidden(hiddenList(data));
+    if (hidden.length) out.hidden = hidden;
     out.artists = (data.artists || []).slice().sort(function (a, b) { return a.localeCompare(b); });
     Object.keys(data.days || {}).sort().reverse().forEach(function (date) {
       var day = data.days[date], nd = {};
@@ -161,6 +206,14 @@
       else if (seenArtists[a]) errors.push('Artista duplicado: ' + a);
       seenArtists[a] = true;
     });
+
+    if (data.hidden !== undefined) {
+      if (!Array.isArray(data.hidden)) errors.push('hidden debe ser una lista');
+      else data.hidden.forEach(function (h, i) {
+        if (!h || typeof h !== 'object' || !seenArtists[h.artist]) errors.push('hidden #' + (i + 1) + ': artista no registrado');
+        else if (h.month !== undefined && !HIDE_MONTH_RE.test(h.month)) errors.push('hidden #' + (i + 1) + ': mes no valido');
+      });
+    }
 
     var urlSeen = {};
     Object.keys(data.days).forEach(function (date) {
@@ -234,6 +287,8 @@
       });
       if (Object.keys(nd).length) out.days[date] = nd;
     });
+    var hidden = canonicalHidden(hiddenList(data).filter(function (h) { return artists[h.artist]; }));
+    if (hidden.length) out.hidden = hidden;
     return out;
   }
 
@@ -321,6 +376,7 @@
       var day = out.days[date];
       if (day[from]) { day[n] = day[from]; delete day[from]; }
     });
+    if (out.hidden) out.hidden = canonicalHidden(hiddenList(out).map(function (h) { return h.artist === from ? Object.assign({}, h, { artist: n }) : h; }));
     return out;
   }
 
@@ -330,6 +386,10 @@
     if (used > 0) throw new Error('No se puede borrar ' + name + ': tiene ' + used + ' publicacion(es). Borralas o renombra el artista.');
     var out = clone(data);
     out.artists = out.artists.filter(function (a) { return a !== name; });
+    if (out.hidden) {
+      out.hidden = hiddenList(out).filter(function (h) { return h.artist !== name; });
+      if (!out.hidden.length) delete out.hidden;
+    }
     return out;
   }
 
@@ -517,6 +577,7 @@
     formatDate: formatDate, normalizeArtistName: normalizeArtistName, artistKey: artistKey, defaultFileName: defaultFileName,
     normalizeLinkUrl: normalizeLinkUrl, normalizeMegaUrl: normalizeLinkUrl, isLinkUrl: isLinkUrl, linkHost: linkHost, isValidFileName: isValidFileName,
     emptyData: emptyData, canonicalize: canonicalize, serialize: serialize, publicView: publicView, validate: validate, assertValid: assertValid, parse: parse, sanitize: sanitize,
+    isHidden: isHidden, setHidden: setHidden, visibleView: visibleView, hiddenList: hiddenList,
     listMonths: listMonths, monthDays: monthDays, getFiles: getFiles, artistUsage: artistUsage, findUrl: findUrl,
     addArtist: addArtist, renameArtist: renameArtist, removeArtist: removeArtist, addEntries: addEntries,
     updateFile: updateFile, removeFile: removeFile, removeEntry: removeEntry, removeDay: removeDay, touch: touch,
