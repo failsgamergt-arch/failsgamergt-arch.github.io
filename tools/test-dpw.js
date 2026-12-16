@@ -325,6 +325,21 @@ test('BPM y tono desde el nombre de la cancion', () => {
   assert.strictEqual(T.allKeys().length, 24);
 });
 
+test('generos de canciones y packs', () => {
+  const T = require('../js/dpw-tracks.js');
+  assert.deepStrictEqual(T.trackGenres('Bad Bunny - Monaco (Reggaeton Intro) 95.mp3', 'BPM SUPREME').sort(), ['latin', 'reggaeton']);
+  assert.deepStrictEqual(T.trackGenres('Mariah Carey - All I Want For Christmas Is You (Redrum).mp3', 'DJ CITY').sort(), ['clasicos', 'navidad']);
+  assert.deepStrictEqual(T.trackGenres('Fisher - Losing It (Tech House Edit) 125.mp3', 'DA ZONE'), ['house']);
+  assert.deepStrictEqual(T.trackGenres('Song (Clean).mp3', 'LATIN BOX'), ['latin'], 'las pools latinas son latin aunque el nombre no lo diga');
+  assert.deepStrictEqual(T.trackGenres('Song (Clean).mp3', 'DJ CITY'), []);
+  assert(T.packHasGenre('THEMASHUP', [], 'mashups'), 'genero de la pool');
+  const xmas = ['a (Christmas Edit).mp3', 'b.mp3', 'c.mp3', 'd.mp3'];
+  assert(T.packHasGenre('DJ CITY', xmas, 'navidad'), '25 % de canciones de navidad = pack de navidad');
+  assert(!T.packHasGenre('DJ CITY', xmas.slice(1), 'navidad'));
+  assert(!T.packHasGenre('DJ CITY', null, 'navidad'), 'sin canciones cargadas no se puede saber');
+  assert.strictEqual(T.genres().length, 8);
+});
+
 test('favoritos y descargados (en el navegador de cada uno)', () => {
   const mem = {};
   const storage = { getItem: k => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); } };

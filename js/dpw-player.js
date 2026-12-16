@@ -136,6 +136,15 @@
     var i = queue.findIndex(function (x) { return x.src === item.src; });
     playAt(i < 0 ? 0 : i);
   }
+  /** Suena una lista ya preparada: [{ src, track, pool, date }] (p.ej. "Escuchar este pack"). @returns {boolean} */
+  function playQueue(items, start) {
+    var seen = {};
+    var list = (items || []).filter(function (x) { if (!x || !SRC_RE.test(x.src) || seen[x.src]) return false; seen[x.src] = 1; return true; });
+    if (!list.length) return false;
+    if (audio) audio.pause();
+    queue = list.map(function (x) { return { src: x.src, track: x.track || '', pool: x.pool || '', date: x.date || '' }; });
+    return playAt(Math.min(Math.max(start || 0, 0), queue.length - 1));
+  }
   /** Suena toda la lista de un contenedor desde la primera. */
   function playList(container) {
     var first = container && container.querySelector('.pv-btn');
@@ -185,7 +194,7 @@
 
   root.DPWPlayer = {
     loadMap: loadMap, urlFrom: urlFrom, buttonHtml: buttonHtml, fill: fill,
-    toggle: toggle, playList: playList, pauseOrPlay: pauseOrPlay, next: next, prev: prev, stop: stop, seek: seek,
+    toggle: toggle, playList: playList, playQueue: playQueue, pauseOrPlay: pauseOrPlay, next: next, prev: prev, stop: stop, seek: seek,
     current: current, isPlaying: isPlaying, sync: sync,
     /** @param {(item: object|null) => void} f se llama cada vez que cambia lo que suena */
     onChange: function (f) { listeners.push(f); }

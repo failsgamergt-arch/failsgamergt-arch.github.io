@@ -56,6 +56,44 @@
     return out;
   }
 
+  // ---------------------------------------------------------------- generos
+  // Se sacan del nombre de la cancion (palabras clave) y, para las pools latinas, de la propia pool.
+  var GENRES = [
+    { id: 'latin', label: 'LATIN', re: /\b(reggaet[oó]n|regueton|bachata|salsa|merengue|cumbia|dembow|latin[oa]?|guaracha|moombahton|perreo|mambo|corridos?|cachengue|tribal|urbano)\b/i },
+    { id: 'reggaeton', label: 'REGGAETÓN', re: /\b(reggaet[oó]n|regueton|reguet[oó]n|perreo|dembow)\b/i },
+    { id: 'house', label: 'HOUSE', re: /\b(house|tech[ -]?house|afro[ -]?house|deep[ -]?house|techno|amapiano)\b/i },
+    { id: 'hiphop', label: 'HIP HOP', re: /\b(hip[ -]?hop|rap|trap|r&b|rnb|drill)\b/i },
+    { id: 'edm', label: 'EDM', re: /\b(edm|big[ -]?room|electro|hardstyle|trance|progressive|dance)\b/i },
+    { id: 'navidad', label: 'NAVIDAD', re: /\b(christmas|navidad|x-?mas|santa|jingle|villancicos?|holiday)\b/i },
+    { id: 'mashups', label: 'MASHUPS', re: /(mash[ -]?up|\bblend\b|\bbootleg\b)/i },
+    { id: 'clasicos', label: 'CLÁSICOS', re: /(\b(70|80|90)'?s\b|\bremember\b|\bthrowback\b|\bclassics?\b|\bcl[aá]sicos?\b|re-?drum|\bretro\b|old[ -]?school)/i }
+  ];
+  var POOL_GENRES = {
+    'BPM LATINO': ['latin'], 'LATIN REMIXES': ['latin'], 'DJ CITY LATINO': ['latin'], 'PRO LATIN': ['latin'],
+    'ROMPE DISCOTECA': ['latin'], 'EXTENDED LATINO': ['latin'], 'INTENSA MUSIC': ['latin'], 'LATIN BOX': ['latin'],
+    'UNLIMITED LATIN': ['latin'], 'EUROPA REMIX': ['latin'], 'URBAN ZONE': ['latin'], 'THEMASHUP': ['mashups']
+  };
+  var PACK_SHARE = 0.2;  // un pack es de un genero si lo es su pool o al menos el 20 % de sus canciones
+  var PACK_MIN = 4;      // ... o al menos 4 canciones
+
+  /** @returns {{id:string,label:string}[]} */
+  function genres() { return GENRES.map(function (g) { return { id: g.id, label: g.label }; }); }
+  /** Generos de una cancion (por su nombre y su pool). @returns {string[]} ids */
+  function trackGenres(track, pool) {
+    var t = cleanName(track);
+    var out = GENRES.filter(function (g) { return g.re.test(t); }).map(function (g) { return g.id; });
+    (POOL_GENRES[pool] || []).forEach(function (id) { if (out.indexOf(id) === -1) out.push(id); });
+    return out;
+  }
+  /** Si un pack (pool + sus canciones) es de un genero. @param {string[]|null} tracks */
+  function packHasGenre(pool, tracks, genreId) {
+    if ((POOL_GENRES[pool] || []).indexOf(genreId) !== -1) return true;
+    var g = GENRES.filter(function (x) { return x.id === genreId; })[0];
+    if (!g || !tracks || !tracks.length) return false;
+    var n = tracks.filter(function (t) { return g.re.test(cleanName(t)); }).length;
+    return n >= PACK_MIN || n / tracks.length >= PACK_SHARE;
+  }
+
   // ---------------------------------------------------------------- carga por meses (navegador)
   /**
    * @param {(url: string) => Promise<any>} fetchJson devuelve el JSON o null
@@ -113,6 +151,7 @@
 
   return {
     cleanName: cleanName, parseBpm: parseBpm, parseKey: parseKey,
-    compatibleKeys: compatibleKeys, allKeys: allKeys, createStore: createStore
+    compatibleKeys: compatibleKeys, allKeys: allKeys, createStore: createStore,
+    genres: genres, trackGenres: trackGenres, packHasGenre: packHasGenre
   };
 }));

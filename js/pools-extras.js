@@ -133,22 +133,25 @@ function readFilters() {
   const num = id => { const v = Number(document.getElementById(id).value); return v >= 60 && v <= 200 ? v : null; };
   const key = document.getElementById('f-key').value;
   const compat = document.getElementById('f-key-compat').checked;
-  return { min: num('f-bpm-min'), max: num('f-bpm-max'), keys: key ? (compat ? DPWTracks.compatibleKeys(key) : [key]) : null };
+  const genre = document.getElementById('f-genre').value || null;
+  return { min: num('f-bpm-min'), max: num('f-bpm-max'), keys: key ? (compat ? DPWTracks.compatibleKeys(key) : [key]) : null, genre };
 }
-function hasFilters(f) { return !!(f.min || f.max || f.keys); }
+function hasFilters(f) { return !!(f.min || f.max || f.keys || f.genre); }
 function setupFilters() {
   const sel = document.getElementById('f-key');
   sel.innerHTML = '<option value="">Cualquiera</option>' + DPWTracks.allKeys().map(k => '<option value="' + k + '">' + k + '</option>').join('');
-  ['f-bpm-min', 'f-bpm-max', 'f-key', 'f-key-compat'].forEach(id => document.getElementById(id).addEventListener('input', () => handleSongSearch()));
-  document.getElementById('f-key').addEventListener('change', () => handleSongSearch());
+  document.getElementById('f-genre').innerHTML = '<option value="">Cualquiera</option>' + DPWTracks.genres().map(g => '<option value="' + g.id + '">' + esc(g.label) + '</option>').join('');
+  ['f-bpm-min', 'f-bpm-max', 'f-key', 'f-key-compat', 'f-genre'].forEach(id => document.getElementById(id).addEventListener('input', () => handleSongSearch()));
+  ['f-key', 'f-genre'].forEach(id => document.getElementById(id).addEventListener('change', () => handleSongSearch()));
 }
 function clearFilters() {
-  ['f-bpm-min', 'f-bpm-max', 'f-key'].forEach(id => { document.getElementById(id).value = ''; });
+  ['f-bpm-min', 'f-bpm-max', 'f-key', 'f-genre'].forEach(id => { document.getElementById(id).value = ''; });
   document.getElementById('f-key-compat').checked = false;
   handleSongSearch();
 }
-function matchTrack(track, q, f) {
+function matchTrack(track, pool, q, f) {
   if (q && !track.toLowerCase().includes(q)) return false;
+  if (f.genre && DPWTracks.trackGenres(track, pool).indexOf(f.genre) === -1) return false;
   if (f.min || f.max) {
     const b = DPWTracks.parseBpm(track);
     if (!b || (f.min && b < f.min) || (f.max && b > f.max)) return false;
@@ -166,7 +169,7 @@ function findTracks(q, f, limit) {
     for (const pool of Object.keys(day)) {
       if (!DPW.getFiles(DATA, date, pool).length) continue;
       for (const track of day[pool]) {
-        if (matchTrack(track, q, f)) {
+        if (matchTrack(track, pool, q, f)) {
           out.push({ track, pool, date });
           if (out.length >= limit) return out;
         }
@@ -298,6 +301,7 @@ function ctaHtml(stats) {
         [['cta-tracks', stats.tracks, 'CANCIONES'], ['', stats.pools, 'POOLS'], ['', stats.packs, 'PACKS'], ['', 'A DIARIO', 'NOVEDADES']].map(([id, n, l]) =>
           '<div class="rounded-xl bg-black/30 border border-white/5 px-3 py-2.5"><p' + (id ? ' id="' + id + '"' : '') + ' class="text-lg font-black text-white leading-none">' + esc(String(n)) + '</p><p class="text-[9px] font-black tracking-widest text-zinc-500 mt-1">' + l + '</p></div>').join('') +
       '</div>' +
+      '<p id="cta-djs" class="text-center text-[11px] font-black tracking-widest text-pink-300 mb-3">' + (MEMBER_COUNT ? '+' + MEMBER_COUNT + ' DJS YA DESCARGAN AQUÍ' : '') + '</p>' +
       '<button type="button" onclick="showSubscribeModal()" class="w-full py-3 rounded-xl bg-gradient-to-r from-fuchsia-600 to-pink-600 text-white text-xs font-black tracking-widest shadow-[0_0_18px_rgba(236,72,153,.4)] hover:from-fuchsia-500 hover:to-pink-500 transition-all">SUSCRIBIRSE</button>' +
       '<button type="button" onclick="showLoginModal()" class="mt-2 w-full py-2 text-[11px] font-black tracking-widest text-zinc-400 hover:text-white">YA SOY SUSCRIPTOR · ENTRAR</button>' +
     '</div>';
