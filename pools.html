@@ -482,7 +482,6 @@ body.has-player #scroll-top{bottom:6.5rem}
   <div id="view-bar"></div>
   <div id="pool-filter-bar" class="hidden"></div>
   <div id="sections-container" class="space-y-14"></div>
-  <section id="opiniones" class="hidden"></section>
   <div id="archive-bottom"></div>
 
 </main>
@@ -1294,7 +1293,6 @@ function startView() {
   MONTHS = DPW.listMonths(DATA);
   computeNewSinceLastVisit(DATA);
   loadMemberCount();
-  renderOpinions();
   if (!MONTHS.length) { renderEmpty(); return; }
   const fromHash = (window.location.hash.match(/mes=(\d{4}-\d{2})/) || [])[1];
   switchMonth(monthById(fromHash) ? fromHash : MONTHS[0].id, { scroll: false });
