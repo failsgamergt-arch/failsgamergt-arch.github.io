@@ -181,6 +181,33 @@ async function addMembers(list, mkB64, message) {
   return { written: true, sha, total: DPWKeys.members(keys).length };
 }
 
+// Contraseña nueva para suscriptores que ya existen (lo mismo que EDITAR -> contraseña nueva en el panel).
+// Cada contraseña nueva cambia la clave de los enlaces (la ranura vieja sigue en el historial de git), asi que
+// keys.json y pools.enc (re-cifrado con la clave nueva) se escriben juntos en un solo commit.
+// list: [{ user, password }]; la caducidad de cada uno no cambia.
+async function resetMemberPasswords(list, message) {
+  const snap = snapshot();
+  if (!snap.keys || !snap.encText) throw new Error('Los enlaces todavia no estan cifrados.');
+  let ck = await contentKey(snap.keys);
+  const data = DPW.parse(await DPWKeys.decryptPools(snap.keys, ck, JSON.parse(snap.encText)));
+  const DPWVault = require('../js/dpw-vault.js');
+  let keys = snap.keys;
+  for (const m of list) {
+    const user = DPWKeys.normUser(m.user);
+    const problem = DPWVault.passwordProblem(m.password, user);
+    if (problem) throw new Error(user + ': ' + problem);
+    const id = await DPWKeys.memberId(user);
+    const current = DPWKeys.members(keys).find(x => x.id === id);
+    if (!current) throw new Error('No existe el suscriptor ' + user + '.');
+    const r = await DPWKeys.putMember(keys, ck, user, m.password, current.exp, true);
+    keys = r.keys;
+    ck = r.ck;
+  }
+  const files = Object.assign({ [FILES.keys]: JSON.stringify(keys, null, 2) + '\n' }, await encode(keys, ck, DPW.touch(data)));
+  const sha = writeFiles(snap.head, files, message);
+  return { sha, total: DPWKeys.members(keys).length };
+}
+
 function readAccess() {
   const text = readAt(FILES.access, BRANCH);
   return text ? JSON.parse(text) : null;
@@ -192,4 +219,4 @@ async function repairPublic() {
   return o.save(o.data, 'cli: rehacer pools.json sin enlaces');
 }
 
-module.exports = { REPO, KEY_FILE, gh, snapshot, open, migrate, syncKeys, addMembers, repairPublic, readAccess, readCliKey };
+module.exports = { REPO, KEY_FILE, gh, snapshot, open, migrate, syncKeys, addMembers, resetMemberPasswords, repairPublic, readAccess, readCliKey };
