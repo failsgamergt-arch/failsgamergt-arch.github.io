@@ -184,20 +184,26 @@ function renderMemberCount() {
   el.parentElement.classList.remove('hidden');
   const cta = document.getElementById('cta-djs');
   if (cta) cta.textContent = '+' + MEMBER_COUNT + ' DJS YA DESCARGAN AQUÍ';
+  const op = document.getElementById('op-djs');
+  if (op) op.textContent = '+' + MEMBER_COUNT + ' DJs ya descargan aquí';
 }
 
 // opiniones.json = [{ "nombre": "...", "ciudad": "...", "texto": "...", "estrellas": 5 }]
 // SOLO opiniones de clientes reales que hayan dado permiso para publicarlas. Vacio = la seccion no sale.
+// Vista previa del diseño: con ?ver=opiniones en la direccion se cargan opiniones-ejemplo.json (inventadas)
+// con un aviso de "ejemplo". Quien entra a la web normal nunca las ve.
+const OPINIONS_PREVIEW = /[?&]ver=opiniones\b/.test(location.search);
 function renderOpinions() {
   const box = document.getElementById('opiniones');
   if (!box) return;
-  fetchJson('opiniones.json').then(list => {
+  fetchJson(OPINIONS_PREVIEW ? 'opiniones-ejemplo.json' : 'opiniones.json').then(list => {
     const ok = (Array.isArray(list) ? list : []).filter(o => o && typeof o.texto === 'string' && o.texto.trim() && typeof o.nombre === 'string' && o.nombre.trim()).slice(0, 12);
     if (!ok.length) { box.classList.add('hidden'); return; }
     const stars = n => '★★★★★'.slice(0, Math.max(1, Math.min(5, Number(n) || 5)));
     box.innerHTML =
+      (OPINIONS_PREVIEW ? '<p class="text-center text-[10px] font-black tracking-widest text-amber-300 mb-3">VISTA PREVIA CON OPINIONES DE EJEMPLO · SOLO SE VE CON ESTE ENLACE</p>' : '') +
       '<div class="text-center mb-6"><p class="text-[10px] font-black tracking-[0.25em] text-pink-400">OPINIONES</p><h2 class="text-xl sm:text-2xl font-black tracking-widest text-white">LO QUE DICEN LOS DJS</h2>' +
-      (MEMBER_COUNT ? '<p class="text-xs text-zinc-400 font-bold tracking-wider mt-1">+' + MEMBER_COUNT + ' DJs ya descargan aquí</p>' : '') + '</div>' +
+      '<p id="op-djs" class="text-xs text-zinc-400 font-bold tracking-wider mt-1">' + (MEMBER_COUNT ? '+' + MEMBER_COUNT + ' DJs ya descargan aquí' : '') + '</p></div>' +
       '<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">' + ok.map(o =>
         '<figure class="rounded-2xl border border-white/10 bg-[#0a0a16]/85 p-5">' +
           '<p class="text-amber-400 text-sm tracking-widest">' + stars(o.estrellas) + '</p>' +
