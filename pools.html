@@ -45,14 +45,16 @@ tailwind.config = {
 .pool-card-inner.artist-glow{position:relative;transition:transform .3s ease,box-shadow .3s ease,opacity .3s ease}
 /* Punto de laser que recorre el borde (como la linea neon entre dias): degradado conico que gira, recortado al borde */
 @property --laser-a{syntax:'<angle>';inherits:false;initial-value:0deg}
-.pool-card-inner.artist-glow::after{content:'';position:absolute;inset:-3px;z-index:2;border-radius:15px;padding:3px;pointer-events:none;opacity:0;transition:opacity .3s ease;
+.pool-card-inner.artist-glow::after{content:'';position:absolute;inset:-3px;z-index:2;border-radius:15px;padding:3px;pointer-events:none;opacity:1;animation:laserSpin 3s linear infinite;
   background:conic-gradient(from var(--laser-a),transparent 0 72%,rgba(59,130,246,.9) 86%,rgba(186,230,253,1) 93%,#fff 96.5%,rgba(244,114,182,1) 99%,transparent 100%);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
   filter:drop-shadow(0 0 5px rgba(125,211,252,1)) drop-shadow(0 0 10px rgba(59,130,246,.8))}
-.pool-card-inner.artist-glow:hover::after{opacity:1;animation:laserSpin 2.4s linear infinite}
+/* Luz y laser SIEMPRE encendidos (pedido del socio 16/12); con el raton encima el laser va mas rapido y brilla mas */
+.pool-card-inner.artist-glow:hover::after{animation-duration:1.8s}
 @keyframes laserSpin{to{--laser-a:360deg}}
-@media (prefers-reduced-motion:reduce){.pool-card-inner.artist-glow:hover::after{animation:none}}
-.pool-card-inner.artist-glow:hover{box-shadow:0 0 0 1px rgba(96,165,250,.45),0 0 22px 6px rgba(59,130,246,.55),0 0 50px 16px rgba(37,99,235,.3),0 0 70px 22px rgba(236,72,153,.1)}
+@media (prefers-reduced-motion:reduce){.pool-card-inner.artist-glow::after{animation:none}}
+.pool-card-inner.artist-glow{box-shadow:0 0 0 1px rgba(96,165,250,.4),0 0 18px 5px rgba(59,130,246,.45),0 0 42px 14px rgba(37,99,235,.25),0 0 60px 18px rgba(236,72,153,.08)}
+.pool-card-inner.artist-glow:hover{box-shadow:0 0 0 1px rgba(96,165,250,.55),0 0 26px 8px rgba(59,130,246,.65),0 0 56px 18px rgba(37,99,235,.35),0 0 76px 24px rgba(236,72,153,.14)}
 .download-btn{position:relative;overflow:hidden;transition:all .3s ease}
 .download-btn::before{content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(37,99,235,.1),transparent);transition:left .5s ease}
 .download-btn:hover::before{left:100%}
