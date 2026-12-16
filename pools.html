@@ -123,9 +123,11 @@ body::after{content:'';position:fixed;inset:0;z-index:-2;background:linear-gradi
 body.has-player main{padding-bottom:6.5rem}
 body.has-player #scroll-top{bottom:6.5rem}
 /* Novedades: fila que se desliza */
-.nov-row{scrollbar-width:thin;scrollbar-color:#3f3f46 transparent;scroll-snap-type:x proximity}
-.nov-row::-webkit-scrollbar{height:6px}.nov-row::-webkit-scrollbar-thumb{background:#3f3f46;border-radius:9999px}.nov-row::-webkit-scrollbar-track{background:transparent}
-.nov-row>*{scroll-snap-align:start}
+.nov-marquee{-webkit-mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent);mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent)}
+.nov-track{animation:novScroll var(--nov-dur,60s) linear infinite}
+.nov-marquee:hover .nov-track,.nov-marquee:focus-within .nov-track,.nov-marquee.paused .nov-track{animation-play-state:paused}
+@keyframes novScroll{to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.nov-track{animation:none}.nov-marquee{overflow-x:auto;-webkit-mask-image:none;mask-image:none}.nov-card[data-dup]{display:none}}
 /* Menu de cuenta: en movil se abre con un toque (no hay raton para el hover) */
 #user-area.open #user-dropdown{opacity:1;visibility:visible;transform:translateY(0)}
 

@@ -234,7 +234,8 @@ function hideSearchResults() {
 // ============================================================
 // NOVEDADES + LLAMADA A SUSCRIBIRSE
 // ============================================================
-const NOV_PACKS = 16;      // packs en la fila de novedades
+const NOV_PACKS = 20;      // packs en el carrusel de novedades
+const NOV_SECONDS_PER_PACK = 3.5; // velocidad del carrusel
 const NOV_TRACKS = 10;     // canciones en "escucha lo ultimo"
 let novToken = 0;
 
@@ -242,13 +243,23 @@ function miniCard(pool, date, isNew) {
   const logo = POOL_LOGOS.has(pool)
     ? '<img src="img/pools/' + esc(pool.toLowerCase().replace(/ /g, '-')) + '.jpg?v=' + POOL_LOGOS_VERSION + '" alt="' + esc(pool) + '" class="w-full h-full object-cover" loading="lazy" decoding="async">'
     : '<div class="w-full h-full flex items-center justify-center p-2 text-center text-xs font-black tracking-wider text-white bg-gradient-to-br from-brand-neon/60 to-fuchsia-700/60">' + esc(pool) + '</div>';
-  return '<button type="button" data-action="download" data-pool="' + esc(pool) + '" data-date="' + esc(date) + '" class="flex-shrink-0 w-28 sm:w-32 text-left group">' +
+  return '<button type="button" data-action="download" data-pool="' + esc(pool) + '" data-date="' + esc(date) + '" class="nov-card flex-shrink-0 w-28 sm:w-32 mr-3 sm:mr-4 text-left group">' +
       '<div class="relative w-28 h-28 sm:w-32 sm:h-32 rounded-xl overflow-hidden ring-1 ring-white/10 bg-black group-hover:ring-brand-neon group-hover:shadow-[0_0_18px_rgba(37,99,235,.5)] transition-all">' + logo +
         (isNew ? '<span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-pink-600 text-[9px] font-black tracking-widest text-white">NUEVO</span>' : '') +
       '</div>' +
       '<p class="mt-2 text-[11px] font-black tracking-wider text-zinc-200 truncate group-hover:text-brand-neon">' + esc(pool) + '</p>' +
       '<p class="text-[10px] text-zinc-500">' + DPW.formatDate(date) + '</p>' +
     '</button>';
+}
+
+// Carrusel que pasa solo (como un slideshow): las caratulas van dos veces seguidas y la fila se desplaza
+// la mitad de su ancho en bucle, asi no se nota el salto. Se para con el raton encima o al tocarlo;
+// con "reducir movimiento" del sistema queda una fila normal que se desliza a mano.
+function novCarousel(cards) {
+  const dup = cards.map(c => c.replace('<button type="button"', '<button type="button" tabindex="-1" aria-hidden="true" data-dup="1"')).join('');
+  return '<div class="nov-marquee relative overflow-hidden pb-2" style="--nov-dur:' + Math.max(20, cards.length * NOV_SECONDS_PER_PACK) + 's">' +
+      '<div class="nov-track flex w-max">' + cards.join('') + dup + '</div>' +
+    '</div>';
 }
 
 function latestPacks(days) {
@@ -311,7 +322,7 @@ async function renderNovedades() {
         '<div><p class="text-[10px] font-black tracking-[0.25em] text-pink-400">ACTUALIZADO A DIARIO</p><h2 class="text-xl sm:text-2xl font-black tracking-widest text-white">NOVEDADES</h2></div>' +
         '<p class="text-[11px] text-zinc-500 font-bold tracking-wider">Ultimo dia: ' + (newest ? DPW.formatDate(newest) : '-') + '</p>' +
       '</div>' +
-      '<div class="nov-row flex gap-3 sm:gap-4 overflow-x-auto pb-3 -mx-1 px-1">' + packs.map(x => miniCard(x.pool, x.date, x.date === newest)).join('') + '</div>' +
+      novCarousel(packs.map(x => miniCard(x.pool, x.date, x.date === newest))) +
       '<div class="mt-5 grid grid-cols-1 gap-5 ' + (guest ? 'lg:grid-cols-[minmax(0,1fr)_360px]' : '') + '">' +
         '<div class="min-w-0">' +
           '<div class="flex flex-wrap items-center justify-between gap-2 mb-2">' +
@@ -364,3 +375,13 @@ const ANALYTICS_TOKEN = 'b38e880570b646fc843d87fa0f5159e4';
   s.setAttribute('data-cf-beacon', JSON.stringify({ token: ANALYTICS_TOKEN }));
   document.head.appendChild(s);
 }());
+
+// En el movil no hay "raton encima": al tocar el carrusel se para y sigue 2,5 s despues de soltar.
+document.addEventListener('touchstart', e => {
+  const m = e.target.closest && e.target.closest('.nov-marquee');
+  if (m) { m.classList.add('paused'); clearTimeout(m._resume); }
+}, { passive: true });
+document.addEventListener('touchend', e => {
+  const m = e.target.closest && e.target.closest('.nov-marquee');
+  if (m) m._resume = setTimeout(() => m.classList.remove('paused'), 2500);
+}, { passive: true });
