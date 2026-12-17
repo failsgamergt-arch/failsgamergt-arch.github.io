@@ -122,7 +122,8 @@
   // ---------------------------------------------------------------- ocultar en la web (sin borrar)
   // data.hidden = [{ artist, month? }]: esas publicaciones siguen guardadas (panel, enlaces cifrados) pero la
   // web publica no las enseña. Sin "month" = todos los meses. Solo se guarda si hay alguna.
-  var HIDE_MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
+  // Oculto por mes (YYYY-MM) o por un dia concreto (YYYY-MM-DD).
+  var HIDE_MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?$/;
   function hiddenList(data) {
     return Array.isArray(data && data.hidden) ? data.hidden.filter(function (h) {
       return h && typeof h.artist === 'string' && (h.month === undefined || HIDE_MONTH_RE.test(h.month));
@@ -137,9 +138,9 @@
   /** @returns {boolean} si esa pool ese dia esta oculta en la web */
   function isHidden(data, artist, date) {
     var m = monthOf(date);
-    return hiddenList(data).some(function (h) { return h.artist === artist && (!h.month || h.month === m); });
+    return hiddenList(data).some(function (h) { return h.artist === artist && (!h.month || h.month === m || h.month === date); });
   }
-  /** Oculta (hide=true) o vuelve a mostrar una pool en un mes (month vacio = todos los meses). Pura. */
+  /** Oculta (hide=true) o vuelve a mostrar una pool en un mes o un dia (month vacio = todos los meses). Pura. */
   function setHidden(data, artist, month, hide) {
     requireArtist(data, artist);
     if (month && !HIDE_MONTH_RE.test(month)) throw new Error('Mes no valido: ' + month);

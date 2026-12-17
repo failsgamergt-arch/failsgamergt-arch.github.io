@@ -170,6 +170,31 @@
     fill.style.width = Math.min(100, (audio.currentTime / d) * 100) + '%';
     if (time) time.textContent = fmt(audio.currentTime) + ' / ' + fmt(d);
   }
+  // Titulo de la barra: si no cabe, se desliza despacio para que se lea entero (y sale completo al dejar el raton encima).
+  function setTitle(text) {
+    var box = document.getElementById('pb-title');
+    var inner = document.getElementById('pb-title-in') || box;
+    if (inner.textContent === text && box.dataset.measured === '1') return;
+    inner.textContent = text;
+    box.title = text;
+    box.classList.remove('is-long');
+    box.dataset.measured = '0';
+    requestAnimationFrame(function () {
+      var extra = inner.scrollWidth - box.clientWidth;
+      if (box.clientWidth > 0) box.dataset.measured = '1';
+      if (extra > 4) {
+        box.style.setProperty('--pb-shift', -(extra + 8) + 'px');
+        box.style.setProperty('--pb-dur', Math.max(5, Math.round(extra / 25) + 4) + 's');
+        box.classList.add('is-long');
+      }
+    });
+  }
+  if (typeof window !== 'undefined') window.addEventListener('resize', function () {
+    var box = document.getElementById('pb-title');
+    if (box) box.dataset.measured = '0';
+    var c = current();
+    if (c) setTitle(DPWTracks.cleanName(c.track));
+  });
   function renderBar() {
     var bar = document.getElementById('player-bar');
     if (!bar) return;
@@ -177,7 +202,7 @@
     document.body.classList.toggle('has-player', !!c);
     bar.classList.toggle('hidden', !c);
     if (!c) return;
-    document.getElementById('pb-title').textContent = DPWTracks.cleanName(c.track);
+    setTitle(DPWTracks.cleanName(c.track));
     document.getElementById('pb-sub').textContent = c.pool + ' · ' + DPW.formatDate(c.date) + (queue.length > 1 ? ' · ' + (pos + 1) + '/' + queue.length : '');
     bar.classList.toggle('is-playing', isPlaying() || loading);
     bar.classList.toggle('is-loading', loading);

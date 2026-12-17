@@ -302,6 +302,9 @@ test('ocultar pools en la web (sin borrar)', () => {
   assert.throws(() => DPW.setHidden(d, 'LATIN BOX', '2026-13', true), /Mes no valido/);
   assert.deepStrictEqual(DPW.sanitize(h).hidden, h.hidden, 'sanitize lo conserva');
   assert.strictEqual(DPW.visibleView(d), d, 'sin nada oculto devuelve lo mismo');
+  const day = DPW.setHidden(d, 'UNLIMITED LATIN', '2026-11-10', true);
+  assert(DPW.validate(day).ok && DPW.isHidden(day, 'UNLIMITED LATIN', '2026-11-10') && !DPW.isHidden(day, 'UNLIMITED LATIN', '2026-11-11'), 'oculto por dia: solo ese dia');
+  assert.throws(() => DPW.setHidden(d, 'LATIN BOX', '2026-11-32', true), /Mes no valido/);
 });
 
 test('BPM y tono desde el nombre de la cancion', () => {

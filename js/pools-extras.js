@@ -77,9 +77,9 @@ function renderFavList() {
           ? '<button type="button" data-action="fav-open" data-pool="' + esc(f.pool) + '" data-date="' + esc(f.date) + '" class="flex-1 min-w-0 text-left">'
           : '<div class="flex-1 min-w-0">') +
           '<p class="text-xs text-zinc-200 break-words leading-snug">' + esc(DPWTracks.cleanName(f.track)) + '</p>' +
-          '<p class="text-[10px] text-zinc-500 mt-0.5">' + esc(f.pool) + ' · ' + DPW.formatDate(f.date) + (exists ? '' : ' · ya no esta publicado') + '</p>' +
+          '<p class="text-[10px] text-zinc-500 mt-0.5 flex flex-wrap items-center gap-1.5">' + esc(f.pool) + ' · ' + DPW.formatDate(f.date) + (exists ? '' : ' · ya no esta publicado') + ' ' + trackTagsHtml(f.track) + '</p>' +
         (exists ? '</button>' : '</div>') +
-        trackTagsHtml(f.track) + favButtonHtml(f) +
+        favButtonHtml(f) +
       '</div>';
     }).join('') + '</div>';
   fillPreviewSlots(document.getElementById('fav-rows'));
@@ -220,7 +220,7 @@ function renderSearch(q, f) {
       '<div class="flex items-start gap-2 sm:gap-3 px-3 sm:px-4 py-2.5 hover:bg-zinc-800/50 transition-colors">' +
         '<span class="pv-slot flex-shrink-0 w-[22px] h-[22px] flex items-center justify-center" data-track="' + esc(m.track) + '" data-pool="' + esc(m.pool) + '" data-date="' + esc(m.date) + '">' + MUSIC_ICON + '</span>' +
         '<button type="button" data-action="search-hit" data-pool="' + esc(m.pool) + '" data-date="' + esc(m.date) + '" class="flex-1 min-w-0 text-left">' +
-          '<p class="text-xs text-zinc-200 truncate">' + highlight(DPWTracks.cleanName(m.track)) + '</p>' +
+          '<p class="text-xs text-zinc-200 break-words leading-snug" title="' + esc(DPWTracks.cleanName(m.track)) + '">' + highlight(DPWTracks.cleanName(m.track)) + '</p>' +
           '<p class="text-[10px] text-zinc-500 mt-0.5 flex flex-wrap items-center gap-1.5">' + esc(m.pool) + ' - ' + DPW.formatDate(m.date) + ' ' + trackTagsHtml(m.track) + '</p>' +
         '</button>' +
         favButtonHtml(m) +
@@ -350,9 +350,9 @@ async function renderNovedades() {
     '<div class="flex items-center gap-2 py-1.5 px-2 rounded hover:bg-zinc-800/50">' +
       '<span class="pv-slot flex-shrink-0 w-[22px] h-[22px] flex items-center justify-center" data-track="' + esc(t.track) + '" data-pool="' + esc(t.pool) + '" data-date="' + esc(t.date) + '">' + MUSIC_ICON + '</span>' +
       '<button type="button" data-action="download" data-pool="' + esc(t.pool) + '" data-date="' + esc(t.date) + '" class="flex-1 min-w-0 text-left">' +
-        '<p class="text-xs text-zinc-200 truncate">' + esc(DPWTracks.cleanName(t.track)) + '</p>' +
-        '<p class="text-[10px] text-zinc-500">' + esc(t.pool) + ' · ' + DPW.formatDate(t.date) + '</p>' +
-      '</button>' + trackTagsHtml(t.track) + favButtonHtml(t) +
+        '<p class="text-xs text-zinc-200 break-words leading-snug" title="' + esc(DPWTracks.cleanName(t.track)) + '">' + esc(DPWTracks.cleanName(t.track)) + '</p>' +
+        '<p class="text-[10px] text-zinc-500 mt-0.5 flex flex-wrap items-center gap-1.5">' + esc(t.pool) + ' · ' + DPW.formatDate(t.date) + ' ' + trackTagsHtml(t.track) + '</p>' +
+      '</button>' + favButtonHtml(t) +
     '</div>').join('') : '<p class="text-xs text-zinc-500 p-3">Pronto habra vistas previas de lo ultimo.</p>';
   fillPreviewSlots(list);
 }

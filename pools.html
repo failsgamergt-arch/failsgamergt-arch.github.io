@@ -102,7 +102,7 @@ body::after{content:'';position:fixed;inset:0;z-index:-2;background:linear-gradi
 .tracklist-toggle{transition:transform .2s ease}
 .tracklist-toggle.open{transform:rotate(180deg)}
 .tracklist-content{max-height:0;overflow:hidden;transition:max-height .4s ease}
-.tracklist-content.open{max-height:600px;overflow-y:auto;overflow-x:auto}
+.tracklist-content.open{max-height:600px;overflow-y:auto;overflow-x:hidden}
 .pv-btn{width:22px;height:22px;border-radius:9999px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;color:#a1a1aa;border:1px solid #3f3f46;transition:all .15s}
 .pv-btn:hover,.pv-btn.playing{color:#fff;border-color:#d946ef;background:rgba(217,70,239,.18)}
 .pv-btn .i-pause,.pv-btn.playing .i-play{display:none}
@@ -116,6 +116,11 @@ body::after{content:'';position:fixed;inset:0;z-index:-2;background:linear-gradi
 .fav-btn.is-fav .i-full{display:block}
 /* Etiquetas BPM / tono */
 .tag-bpm,.tag-key{display:inline-flex;align-items:center;padding:0 5px;border-radius:4px;font-size:9px;font-weight:800;letter-spacing:.04em;line-height:15px;flex-shrink:0}
+.pb-title{overflow:hidden;white-space:nowrap}
+.pb-title span{display:inline-block}
+.pb-title.is-long span{animation:pbMarquee var(--pb-dur,8s) ease-in-out infinite alternate}
+@keyframes pbMarquee{0%,15%{transform:translateX(0)}85%,100%{transform:translateX(var(--pb-shift,0))}}
+@media (prefers-reduced-motion:reduce){.pb-title{white-space:normal}.pb-title.is-long span{animation:none}}
 .tag-bpm{background:rgba(37,99,235,.15);color:#93c5fd}
 .tag-key{background:rgba(217,70,239,.15);color:#f0abfc}
 /* Barra de generos: en el movil se desliza; el borde derecho se difumina para que se note que hay mas */
@@ -388,7 +393,7 @@ body.has-player #scroll-top{bottom:6.5rem}
       <button type="button" id="pb-next" data-action="player-next" class="p-1.5 text-zinc-400 hover:text-white disabled:opacity-30" aria-label="Siguiente"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5.5v13a1 1 0 001.52.85l8.98-5.65a2 2 0 000-3.4L5.52 4.65A1 1 0 004 5.5z"/></svg></button>
       <span class="pb-eq flex-shrink-0 ml-1" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
       <div class="flex-1 min-w-0 ml-1">
-        <p id="pb-title" class="text-xs sm:text-sm font-bold text-white truncate"></p>
+        <p id="pb-title" class="pb-title text-xs sm:text-sm font-bold text-white"><span id="pb-title-in"></span></p>
         <p id="pb-sub" class="text-[10px] text-zinc-400 truncate"></p>
       </div>
       <span id="pb-time" class="hidden sm:inline text-[10px] text-zinc-500 tabular-nums">0:00 / 0:30</span>
@@ -802,8 +807,9 @@ function trackBlockHtml(poolName, date) {
                 '<span class="text-zinc-600 font-mono text-[10px] w-5 text-right flex-shrink-0">' + (i + 1) + '</span>' +
                 '<span class="pv-slot flex-shrink-0 w-[22px]" data-track="' + esc(t) + '" data-pool="' + esc(poolName) + '" data-date="' + esc(date) + '"></span>' +
                 '<svg class="hidden sm:block w-3 h-3 text-zinc-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/></svg>' +
-                '<span class="min-w-0 flex-1 break-words leading-snug sm:whitespace-nowrap">' + esc(DPWTracks.cleanName(t)) + '</span>' +
-                trackTagsHtml(t) + favButtonHtml({ track: t, pool: poolName, date: date }) +
+                '<span class="min-w-0 flex-1 break-words leading-snug" title="' + esc(DPWTracks.cleanName(t)) + '">' + esc(DPWTracks.cleanName(t)) +
+                  (trackTagsHtml(t) ? '<span class="flex flex-wrap gap-1 mt-0.5">' + trackTagsHtml(t) + '</span>' : '') + '</span>' +
+                favButtonHtml({ track: t, pool: poolName, date: date }) +
               '</div>'
             ).join('') +
           '</div>' +
