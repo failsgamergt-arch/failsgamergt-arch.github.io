@@ -867,7 +867,7 @@ function showDownloadModal(poolName, date) {
           '<svg class="w-5 h-5 text-brand-neon flex-shrink-0 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10"/></svg>' +
           '<div class="flex-1 min-w-0">' +
             '<p class="text-sm font-bold text-zinc-200 truncate group-hover:text-brand-neon transition-colors">' + esc(f.name) + '</p>' +
-            '<p class="text-[10px] text-zinc-600 truncate">' + DPW.linkHost(f.url) + '</p>' +
+            '<p class="text-[10px] text-zinc-500 truncate">' + DPW.linkHost(f.url) + packSizeHtml(f.name) + '</p>' +
             '<div class="dl-line">' + downloadedLineHtml(date, poolName, f.name) + '</div>' +
           '</div>' +
           '<svg class="w-4 h-4 text-zinc-600 group-hover:text-brand-neon group-hover:translate-x-1 transition-all" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>' +

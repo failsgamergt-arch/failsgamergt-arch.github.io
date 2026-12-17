@@ -28,6 +28,33 @@ function trackTagsHtml(track) {
   const bpm = DPWTracks.parseBpm(track), key = DPWTracks.parseKey(track);
   return (bpm ? '<span class="tag-bpm">' + bpm + ' BPM</span>' : '') + (key ? '<span class="tag-key">' + esc(key) + '</span>' : '');
 }
+// ============================================================
+// TAMAÑO DE CADA PACK (packs-size.json: nombre publicado -> bytes; lo genera tools/build-sizes.js)
+// ============================================================
+let PACK_SIZES = null;
+const packSizesReady = fetch('packs-size.json?v=' + Math.floor(Date.now() / 3600000))
+  .then(r => (r.ok ? r.json() : {}))
+  .catch(() => ({}))
+  .then(map => {
+    PACK_SIZES = map && typeof map === 'object' ? map : {};
+    document.querySelectorAll('.pack-size[data-name]').forEach(el => { el.textContent = packSizeText(el.dataset.name); });
+    return PACK_SIZES;
+  });
+/** "1,2 GB" / "312 MB" (vacio si no se sabe) */
+function formatBytes(n) {
+  if (!Number.isFinite(n) || n <= 0) return '';
+  const gb = n / 1073741824;
+  if (gb >= 1) return gb.toLocaleString('es-ES', { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + ' GB';
+  return Math.max(1, Math.round(n / 1048576)).toLocaleString('es-ES') + ' MB';
+}
+function packSizeText(name) {
+  const t = PACK_SIZES ? formatBytes(Number(PACK_SIZES[name])) : '';
+  return t ? ' · ' + t : '';
+}
+/** Hueco con el tamaño del pack (se rellena solo si el archivo de tamaños llega despues). */
+function packSizeHtml(name) {
+  return '<span class="pack-size font-bold text-zinc-300" data-name="' + esc(name) + '">' + esc(packSizeText(name)) + '</span>';
+}
 function itemFrom(el) { return { track: el.dataset.track || '', pool: el.dataset.pool || '', date: el.dataset.date || '' }; }
 
 // Pone el play en los huecos .pv-slot de un contenedor (cada hueco con data-track/pool/date).
