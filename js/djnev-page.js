@@ -19,7 +19,7 @@ const CAT_STYLE = {
   'PACKCHANGA': 'from-orange-600 to-rose-900', 'MÍTICAS': 'from-amber-600 to-zinc-950', 'ARTISTAS': 'from-pink-600 to-zinc-950',
   'ESPECIALES': 'from-cyan-700 to-blue-950', 'SUMMER': 'from-yellow-500 to-orange-800'
 };
-const COVER_VERSION = 1; // subir si se cambian las caratulas
+const COVER_VERSION = 2; // subir si se cambian las caratulas
 
 let PACKS = [];        // [{id, cat, name, title, vol}]
 let CATALOG = {};      // id -> {tracks, cover}
