@@ -1241,12 +1241,11 @@ function renderSections(dates) {
           '<div class="overflow-x-auto no-scrollbar" id="tabs-scroll-' + idx + '" onscroll="updateTabArrows(\'' + idx + '\')">' +
             '<div class="flex items-stretch gap-1.5 min-w-max" id="tabs-' + idx + '">' + tabs + '</div>' +
           '</div>' +
-          '<div class="tab-arrows hidden mt-3 items-center justify-between gap-3">' +
-            '<button type="button" onclick="scrollTabs(\'' + idx + '\',-1)" class="tab-arrow tab-arrow-left flex-shrink-0 w-10 h-10 rounded-full border border-brand-neon/60 bg-[#050510]/80 flex items-center justify-center hover:bg-brand-neon/20 hover:border-brand-neon disabled:opacity-20 disabled:cursor-default disabled:hover:bg-[#050510]/80 transition-all duration-200" aria-label="Ver pools anteriores">' +
+          '<div class="tab-arrows hidden mt-3 items-center justify-center gap-4">' +
+            '<button type="button" onclick="scrollTabs(\'' + idx + '\',-1)" class="tab-arrow tab-arrow-left flex-shrink-0 w-10 h-10 rounded-full border border-brand-neon/60 bg-[#050510]/80 flex items-center justify-center hover:bg-brand-neon/20 hover:border-brand-neon disabled:opacity-30 disabled:cursor-default disabled:hover:bg-[#050510]/80 transition-all duration-200" aria-label="Ver pools anteriores">' +
               '<svg class="w-4 h-4 text-brand-neon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"/></svg>' +
             '</button>' +
-            '<span class="text-[10px] font-black tracking-widest text-zinc-500">MÁS POOLS</span>' +
-            '<button type="button" onclick="scrollTabs(\'' + idx + '\',1)" class="tab-arrow tab-arrow-right flex-shrink-0 w-10 h-10 rounded-full border border-brand-neon/60 bg-[#050510]/80 flex items-center justify-center hover:bg-brand-neon/20 hover:border-brand-neon disabled:opacity-20 disabled:cursor-default disabled:hover:bg-[#050510]/80 transition-all duration-200" aria-label="Ver mas pools">' +
+            '<button type="button" onclick="scrollTabs(\'' + idx + '\',1)" class="tab-arrow tab-arrow-right flex-shrink-0 w-10 h-10 rounded-full border border-brand-neon/60 bg-[#050510]/80 flex items-center justify-center hover:bg-brand-neon/20 hover:border-brand-neon disabled:opacity-30 disabled:cursor-default disabled:hover:bg-[#050510]/80 transition-all duration-200" aria-label="Ver mas pools">' +
               '<svg class="w-4 h-4 text-brand-neon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>' +
             '</button>' +
           '</div>' +
@@ -1281,7 +1280,7 @@ function scrollTabs(idx, dir) {
   el.scrollBy({ left: dir * Math.max(260, el.clientWidth * 0.85), behavior: 'smooth' });
 }
 
-// Flechas debajo de la fila (una en cada extremo): solo si no caben todas las pools; apagadas en los extremos.
+// Flechas debajo de la fila, juntas en el centro (pedido del socio 19/12): solo si no caben todas las pools; apagadas en los extremos.
 function updateTabArrows(idx) {
   const el = document.getElementById('tabs-scroll-' + idx);
   if (!el) return;
