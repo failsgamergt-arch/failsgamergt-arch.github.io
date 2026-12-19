@@ -163,10 +163,55 @@
     return out;
   }
 
+  // ---------------------------------------------------------------- packs sueltos (secciones aparte, p.ej. DJ NEV)
+  // data.packs = [{ id, col, cat, name, url }]: packs que no van por dias (colecciones de un DJ). Viajan cifrados en
+  // pools.enc con todo lo demas (quitar un suscriptor tambien los cierra); pools.json los lleva SIN url.
+  var PACK_ID_RE = /^[a-z0-9][a-z0-9-]{0,99}$/;
+  function packProblem(p, pub) {
+    if (!p || typeof p !== 'object') return 'entrada no valida';
+    if (typeof p.id !== 'string' || !PACK_ID_RE.test(p.id)) return 'id no valido: ' + p.id;
+    if (typeof p.col !== 'string' || !ARTIST_RE.test(p.col)) return p.id + ': coleccion no valida';
+    if (typeof p.cat !== 'string' || !ARTIST_RE.test(p.cat)) return p.id + ': categoria no valida';
+    if (!isValidFileName(p.name)) return p.id + ': nombre no valido';
+    if (pub) return p.url !== undefined ? p.id + ': el catalogo publico no puede llevar enlaces' : null;
+    return isLinkUrl(p.url) ? null : p.id + ': enlace no valido (MEGA u OpenDrive)';
+  }
+  function canonicalPack(p) {
+    var o = { id: p.id, col: p.col, cat: p.cat, name: p.name };
+    if (p.url !== undefined) o.url = p.url;
+    return o;
+  }
+  function sortPacks(list) {
+    return list.slice().sort(function (a, b) {
+      return a.col.localeCompare(b.col) || a.cat.localeCompare(b.cat) || a.id.localeCompare(b.id);
+    });
+  }
+  /** @returns {Array<{id:string,col:string,cat:string,name:string,url?:string}>} los packs sueltos (copia) */
+  function packsList(data) {
+    return Array.isArray(data && data.packs) ? data.packs.map(canonicalPack) : [];
+  }
+  /** Añade packs sueltos o sustituye los que tengan el mismo id. Pura; lanza si algo no es valido. */
+  function setPacks(data, rows) {
+    var seen = {};
+    (rows || []).forEach(function (r) {
+      var why = packProblem(r, false);
+      if (why) throw new Error('Pack no valido: ' + why);
+      if (seen[r.id]) throw new Error('Pack repetido: ' + r.id);
+      seen[r.id] = true;
+    });
+    var out = clone(data);
+    var kept = packsList(data).filter(function (p) { return !seen[p.id]; });
+    out.packs = sortPacks(kept.concat((rows || []).map(canonicalPack)));
+    if (!out.packs.length) delete out.packs;
+    return out;
+  }
+
   function canonicalize(data) {
     var out = { version: SCHEMA_VERSION, updated: data.updated || null, artists: [], days: {} };
     var hidden = canonicalHidden(hiddenList(data));
     if (hidden.length) out.hidden = hidden;
+    var packs = packsList(data);
+    if (packs.length) out.packs = sortPacks(packs);
     out.artists = (data.artists || []).slice().sort(function (a, b) { return a.localeCompare(b); });
     Object.keys(data.days || {}).sort().reverse().forEach(function (date) {
       var day = data.days[date], nd = {};
@@ -188,6 +233,7 @@
         out.days[date][a] = out.days[date][a].map(function (f) { return { name: f.name }; });
       });
     });
+    if (out.packs) out.packs = out.packs.map(function (p) { return { id: p.id, col: p.col, cat: p.cat, name: p.name }; });
     return out;
   }
 
@@ -214,6 +260,19 @@
         if (!h || typeof h !== 'object' || !seenArtists[h.artist]) errors.push('hidden #' + (i + 1) + ': artista no registrado');
         else if (h.month !== undefined && !HIDE_MONTH_RE.test(h.month)) errors.push('hidden #' + (i + 1) + ': mes no valido');
       });
+    }
+
+    if (data.packs !== undefined) {
+      if (!Array.isArray(data.packs)) errors.push('packs debe ser una lista');
+      else {
+        var packIds = {};
+        data.packs.forEach(function (p, i) {
+          var why = packProblem(p, pub);
+          if (why) errors.push('pack #' + (i + 1) + ': ' + why);
+          else if (packIds[p.id]) errors.push('pack repetido: ' + p.id);
+          else packIds[p.id] = true;
+        });
+      }
     }
 
     var urlSeen = {};
@@ -290,6 +349,13 @@
     });
     var hidden = canonicalHidden(hiddenList(data).filter(function (h) { return artists[h.artist]; }));
     if (hidden.length) out.hidden = hidden;
+    var ids = {};
+    var packs = (Array.isArray(data.packs) ? data.packs : []).filter(function (p) {
+      if (packProblem(pub ? { id: p && p.id, col: p && p.col, cat: p && p.cat, name: p && p.name } : p, pub) || ids[p.id]) return false;
+      ids[p.id] = true;
+      return true;
+    }).map(function (p) { return pub ? { id: p.id, col: p.col, cat: p.cat, name: p.name } : canonicalPack(p); });
+    if (packs.length) out.packs = sortPacks(packs);
     return out;
   }
 
@@ -579,6 +645,7 @@
     normalizeLinkUrl: normalizeLinkUrl, normalizeMegaUrl: normalizeLinkUrl, isLinkUrl: isLinkUrl, linkHost: linkHost, isValidFileName: isValidFileName,
     emptyData: emptyData, canonicalize: canonicalize, serialize: serialize, publicView: publicView, validate: validate, assertValid: assertValid, parse: parse, sanitize: sanitize,
     isHidden: isHidden, setHidden: setHidden, visibleView: visibleView, hiddenList: hiddenList,
+    packsList: packsList, setPacks: setPacks, PACK_ID_RE: PACK_ID_RE,
     listMonths: listMonths, monthDays: monthDays, getFiles: getFiles, artistUsage: artistUsage, findUrl: findUrl,
     addArtist: addArtist, renameArtist: renameArtist, removeArtist: removeArtist, addEntries: addEntries,
     updateFile: updateFile, removeFile: removeFile, removeEntry: removeEntry, removeDay: removeDay, touch: touch,

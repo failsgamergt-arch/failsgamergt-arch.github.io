@@ -307,6 +307,46 @@ test('ocultar pools en la web (sin borrar)', () => {
   assert.throws(() => DPW.setHidden(d, 'LATIN BOX', '2026-11-32', true), /Mes no valido/);
 });
 
+test('packs sueltos (seccion DJ NEV): cifrados con todo, sin enlaces en el catalogo publico', () => {
+  const OD = 'https://od.lk/d/NTBfMzYxNjA0MTZfOFc3Mkk/Pack%20Vip%20Dj%20Nev%20Vol.299.zip';
+  const rows = [
+    { id: 'djnev-pack-vip-vol-299', col: 'DJ NEV', cat: 'PACK VIP', name: 'Pack Vip Dj Nev Vol.299', url: OD },
+    { id: 'djnev-packchanga-classics-vol-1', col: 'DJ NEV', cat: 'PACKCHANGA', name: 'PackChanga Classics Vol.1', url: URL1 }
+  ];
+  const d = DPW.setPacks(base(), rows);
+  assert(DPW.validate(d).ok, DPW.validate(d).errors.join(', '));
+  assert.strictEqual(DPW.packsList(d).length, 2);
+  assert.strictEqual(DPW.packsList(base()).length, 0, 'sin packs no hay nada');
+  assert(!('packs' in DPW.canonicalize(base())), 'sin packs no se guarda el campo');
+  // canonico, puro y estable
+  assert.strictEqual(DPW.serialize(JSON.parse(DPW.serialize(d))), DPW.serialize(d));
+  assert(!('packs' in base()), 'setPacks no toca el original');
+  // catalogo publico: los packs salen SIN enlace
+  const pub = DPW.publicView(d);
+  assert.strictEqual(pub.packs.length, 2);
+  assert(pub.packs.every(p => p.url === undefined));
+  assert(!/od\.lk|mega\.nz/.test(DPW.serialize(pub)));
+  assert(DPW.validate(pub, { public: true }).ok);
+  assert(!DPW.validate(d, { public: true }).ok, 'un enlace en el catalogo publico es un error');
+  // reglas
+  const bad = (row, why) => assert.throws(() => DPW.setPacks(base(), [row]), undefined, why);
+  bad(Object.assign({}, rows[0], { id: 'Mal Id' }), 'id en minusculas y guiones');
+  bad(Object.assign({}, rows[0], { cat: 'pack<vip>' }), 'categoria');
+  bad(Object.assign({}, rows[0], { url: 'https://example.com/x.zip' }), 'enlace');
+  bad(Object.assign({}, rows[0], { name: 'Pack https://mega.nz/x' }), 'nombre sin enlaces');
+  assert.throws(() => DPW.setPacks(base(), [rows[0], rows[0]]), /repetido/);
+  // sustituye por id y sanitize los conserva
+  const d2 = DPW.setPacks(d, [Object.assign({}, rows[0], { name: 'Pack Vip Dj Nev Vol.299 (nuevo)' })]);
+  assert.strictEqual(DPW.packsList(d2).length, 2);
+  assert.strictEqual(DPW.packsList(d2).find(p => p.id === rows[0].id).name, 'Pack Vip Dj Nev Vol.299 (nuevo)');
+  assert.deepStrictEqual(DPW.sanitize(d).packs, DPW.canonicalize(d).packs);
+  assert.deepStrictEqual(DPW.sanitize(pub, { public: true }).packs, pub.packs);
+  assert.strictEqual(DPW.sanitize({ version: 1, artists: [], days: {}, packs: [{ id: 'x', col: 'A', cat: 'B', name: 'n', url: 'nope' }] }).packs, undefined);
+  // el resto de operaciones lo mantienen
+  assert.strictEqual(DPW.packsList(DPW.addArtist(d, 'NUEVA')).length, 2);
+  assert.strictEqual(DPW.packsList(DPW.visibleView(DPW.setHidden(d, 'BPM SUPREME', '', true))).length, 2);
+});
+
 test('BPM y tono desde el nombre de la cancion', () => {
   const T = require('../js/dpw-tracks.js');
   const cases = [
