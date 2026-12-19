@@ -381,6 +381,8 @@ function updateUserUI() {
     const el = document.getElementById(id);
     if (el) el.classList.toggle('!hidden', !!u);
   });
+  const why = document.getElementById('why-dpw');
+  if (why) why.classList.toggle('hidden', !!u);
   const cta = document.getElementById('hero-cta');
   cta.classList.toggle('hidden', !!u);
   cta.classList.toggle('flex', !u);

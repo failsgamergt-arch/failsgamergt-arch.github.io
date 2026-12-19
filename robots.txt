@@ -1,0 +1,8 @@
+# DJ Pool World
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /dpw-data/
+Disallow: /tools/
+
+Sitemap: https://djpoolworld.com/sitemap.xml
