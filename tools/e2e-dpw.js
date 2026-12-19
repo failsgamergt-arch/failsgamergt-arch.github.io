@@ -56,7 +56,7 @@ function previewFixture(date, artist) {
   const tracks = JSON.parse(src.slice(src.indexOf('= ') + 2, src.lastIndexOf(';')))[date][artist];
   const ref = 'NTBfMzU5Mjk4NjBfZmp4SXk/ccbeff904f4207f0';
   return {
-    url: 'https://od.lk/d/' + ref + '.mp3',
+    url: 'https://web.opendrive.com/api/v1/download/file.json/' + ref.split('/')[0] + '?inline=1',
     files: {
       'index.json': JSON.stringify({ version: 1, days: [date] }),
       [date + '.json']: JSON.stringify({ [artist]: { [tracks[0]]: ref, [tracks[1]]: 'javascript:alert(1)//x' } })

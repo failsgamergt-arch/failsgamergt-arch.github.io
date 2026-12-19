@@ -223,7 +223,7 @@ function fillSlots(p, box) {
 function downloadHtml(p, link) {
   if (!link) return '<p class="text-zinc-500 text-sm text-center py-6">Este pack todavía no tiene enlace.</p>';
   const size = sizeOf(p);
-  return '<a href="' + esc(link.url) + '" target="_blank" rel="noopener noreferrer" class="flex items-center gap-3 px-4 py-3 rounded-lg bg-[#0c0c10] border border-zinc-800 hover:border-fuchsia-500/60 hover:bg-fuchsia-500/5 transition-all duration-200 group">' +
+  return '<a href="' + esc(DPW.directUrl(link.url)) + '" target="_blank" rel="noopener noreferrer" class="flex items-center gap-3 px-4 py-3 rounded-lg bg-[#0c0c10] border border-zinc-800 hover:border-fuchsia-500/60 hover:bg-fuchsia-500/5 transition-all duration-200 group">' +
     '<svg class="w-5 h-5 text-fuchsia-400 flex-shrink-0 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10"/></svg>' +
     '<div class="flex-1 min-w-0">' +
       '<p class="text-sm font-bold text-zinc-200 break-words group-hover:text-fuchsia-300 transition-colors">' + esc(link.name) + '</p>' +

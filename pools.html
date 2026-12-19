@@ -250,7 +250,7 @@ body.has-player #scroll-top{bottom:6.5rem}
     </div>
     <div class="relative group">
       <button class="flex items-center gap-1.5 text-fuchsia-400 hover:text-fuchsia-300 transition-colors py-2" type="button" aria-haspopup="true">
-        <span>PACKS</span>
+        <span>PACKS VIP</span>
         <svg class="w-3.5 h-3.5 fill-current transition-transform duration-300 group-hover:rotate-180" viewBox="0 0 20 20"><path clip-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" fill-rule="evenodd"/></svg>
       </button>
       <div class="absolute left-0 top-full mt-1 w-56 rounded-md bg-[#16161b] border border-zinc-700/80 shadow-2xl py-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible group-focus-within:opacity-100 group-focus-within:visible transition-all duration-200 z-50 translate-y-1 group-hover:translate-y-0">
@@ -285,7 +285,7 @@ body.has-player #scroll-top{bottom:6.5rem}
 <div id="mobile-nav" class="hidden xl:hidden px-6 pb-4 space-y-1 border-t border-zinc-800/50 slide-down max-h-[calc(100vh-5rem)] overflow-y-auto">
   <button id="mobile-subscribe" type="button" onclick="document.getElementById('mobile-nav').classList.add('hidden'); showSubscribeModal()" class="sm:hidden w-full mt-3 mb-1 py-3 rounded-lg bg-gradient-to-r from-fuchsia-600 to-pink-600 text-white text-xs font-black tracking-widest shadow-[0_0_14px_rgba(236,72,153,.35)]">SUSCRIBIRSE · 100€/AÑO</button>
   <div id="mobile-pools-links"></div>
-  <p class="pt-3 pb-1 text-[10px] font-black tracking-widest text-zinc-500">PACKS</p>
+  <p class="pt-3 pb-1 text-[10px] font-black tracking-widest text-zinc-500">PACKS VIP</p>
   <a href="djnev.html" class="block py-2.5 pl-3 text-xs font-bold tracking-widest text-zinc-400 hover:text-fuchsia-300 transition-colors">DJ NEV</a>
   <a href="https://djpoolworld.blogspot.com/" target="_blank" class="block py-2.5 text-xs font-bold tracking-widest text-zinc-400 hover:text-brand-neon transition-colors">BLOG</a>
   <a href="https://soundcloud.com/wildsoundsmusic" target="_blank" class="block py-2.5 text-xs font-bold tracking-widest text-zinc-400 hover:text-brand-neon transition-colors">WILD SOUNDS</a>
@@ -875,7 +875,7 @@ function showDownloadModal(poolName, date) {
     let dlHtml = '';
     if (poolFiles.length > 0) {
       dlHtml = poolFiles.map((f, i) =>
-        '<a href="' + esc(f.url) + '" target="_blank" rel="noopener noreferrer" data-action="dl-link" data-date="' + esc(date) + '" data-pool="' + esc(poolName) + '" data-name="' + esc(f.name) + '" class="flex items-center gap-3 px-4 py-3 rounded-lg bg-[#0c0c10] border border-zinc-800 hover:border-brand-neon/50 hover:bg-brand-neon/5 transition-all duration-200 group fade-up" style="animation-delay:' + (i * 50) + 'ms">' +
+        '<a href="' + esc(DPW.directUrl(f.url)) + '" target="_blank" rel="noopener noreferrer" data-action="dl-link" data-date="' + esc(date) + '" data-pool="' + esc(poolName) + '" data-name="' + esc(f.name) + '" class="flex items-center gap-3 px-4 py-3 rounded-lg bg-[#0c0c10] border border-zinc-800 hover:border-brand-neon/50 hover:bg-brand-neon/5 transition-all duration-200 group fade-up" style="animation-delay:' + (i * 50) + 'ms">' +
           '<svg class="w-5 h-5 text-brand-neon flex-shrink-0 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10"/></svg>' +
           '<div class="flex-1 min-w-0">' +
             '<p class="text-sm font-bold text-zinc-200 truncate group-hover:text-brand-neon transition-colors">' + esc(f.name) + '</p>' +

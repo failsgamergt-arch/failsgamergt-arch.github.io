@@ -347,6 +347,17 @@ test('packs sueltos (seccion DJ NEV): cifrados con todo, sin enlaces en el catal
   assert.strictEqual(DPW.packsList(DPW.visibleView(DPW.setHidden(d, 'BPM SUPREME', '', true))).length, 2);
 });
 
+test('enlace directo de OpenDrive (sin pasar por od.lk) para la web', () => {
+  const od = 'https://od.lk/d/NTBfMzYxNzIyNTBfZFBiNjM/Pack%20Vip%20Dj%20Nev%20Vol.299%20-%20Dj%20Pool%20World%20%5BDPW%5D.zip';
+  assert.strictEqual(DPW.directUrl(od), 'https://web.opendrive.com/api/v1/download/file.json/NTBfMzYxNzIyNTBfZFBiNjM?inline=0');
+  assert.strictEqual(DPW.directUrl(URL1), URL1, 'MEGA se queda igual');
+  assert.strictEqual(DPW.directUrl('javascript:alert(1)'), 'javascript:alert(1)', 'lo que no es OpenDrive no se toca (y nunca llega: se valida al guardar)');
+  const P = require('../js/dpw-player.js').DPWPlayer;
+  assert.strictEqual(P.urlFrom({ A: { 't.mp3': 'NTBfMzYxNzMxMzdfOThpbnk/4c68e764445a4cf4' } }, 'A', 't.mp3'),
+    'https://web.opendrive.com/api/v1/download/file.json/NTBfMzYxNzMxMzdfOThpbnk?inline=1');
+  assert.strictEqual(P.urlFrom({ A: { 't.mp3': 'javascript:alert(1)//x' } }, 'A', 't.mp3'), null);
+});
+
 test('BPM y tono desde el nombre de la cancion', () => {
   const T = require('../js/dpw-tracks.js');
   const cases = [

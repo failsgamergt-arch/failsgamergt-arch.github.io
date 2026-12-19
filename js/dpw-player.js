@@ -1,7 +1,8 @@
 /* DJ POOL WORLD - vista previa de 30 s (trozos en OpenDrive) y reproductor fijo abajo.
  *
  * previews/index.json = { days: [...] } y previews/<dia>.json = { "ARTISTA": { "cancion.mp3": "<FileId>/<id>" } }
- * -> https://od.lk/d/<FileId>/<id>.mp3 (solo se aceptan referencias con ese formato exacto).
+ * -> https://web.opendrive.com/api/v1/download/file.json/<FileId>?inline=1 (solo referencias con ese formato exacto).
+ * (Antes od.lk/d/<FileId>/<id>.mp3: od.lk pasa por Cloudflare y a veces no carga; ver DPW.directUrl.)
  *
  * Cada boton de play lleva la cancion (data-track/pool/date/src). Al pulsarlo, la lista que suena es la de
  * su contenedor [data-pv-list] (un pack, los resultados del buscador, las novedades o los favoritos):
@@ -12,7 +13,8 @@
   'use strict';
   var DPW = root.DPW, DPWTracks = root.DPWTracks;
   var REF_RE = /^[A-Za-z0-9_-]{10,64}\/[0-9a-f]{16}$/;
-  var SRC_RE = /^https:\/\/od\.lk\/d\/[A-Za-z0-9_-]{10,64}\/[0-9a-f]{16}\.mp3$/;
+  var CLIP_BASE = 'https://web.opendrive.com/api/v1/download/file.json/';
+  var SRC_RE = /^https:\/\/web\.opendrive\.com\/api\/v1\/download\/file\.json\/[A-Za-z0-9_-]{10,64}\?inline=1$/;
   var ICONS =
     '<svg class="i-play w-2.5 h-2.5 ml-px" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 001.52.85l12-7.5a1 1 0 000-1.7l-12-7.5A1 1 0 007 4.5z"/></svg>' +
     '<svg class="i-pause w-2.5 h-2.5" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
@@ -48,7 +50,7 @@
   function urlFrom(map, pool, track) {
     var byPool = map && Object.prototype.hasOwnProperty.call(map, pool) ? map[pool] : null;
     var ref = byPool && Object.prototype.hasOwnProperty.call(byPool, track) ? byPool[track] : null;
-    return typeof ref === 'string' && REF_RE.test(ref) ? 'https://od.lk/d/' + ref + '.mp3' : null;
+    return typeof ref === 'string' && REF_RE.test(ref) ? CLIP_BASE + ref.split('/')[0] + '?inline=1' : null;
   }
 
   function current() { return pos >= 0 ? queue[pos] : null; }

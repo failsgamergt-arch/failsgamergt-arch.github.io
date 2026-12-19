@@ -111,6 +111,15 @@
   // Which service a (valid) link belongs to, for labels in the web.
   function linkHost(url) { return OD_URL_RE.test(url) ? 'OpenDrive' : 'MEGA'; }
 
+  // Enlace de descarga que se pone en la web. od.lk (el atajo de OpenDrive) pasa por Cloudflare y a veces no carga
+  // (p.ej. bloqueos de IPs de Cloudflare durante el futbol, 19/12/2026); web.opendrive.com sirve el mismo archivo
+  // con su nombre, admite reanudar y no depende de ese atajo. Los datos siguen guardando el enlace od.lk.
+  var OD_DIRECT = 'https://web.opendrive.com/api/v1/download/file.json/';
+  function directUrl(url) {
+    if (!OD_URL_RE.test(url)) return url;
+    return OD_DIRECT + /^https:\/\/od\.lk\/d\/([A-Za-z0-9_-]+)\//.exec(url)[1] + '?inline=0';
+  }
+
   function isValidFileName(n) {
     // No links inside names either: the public catalogue must never carry one.
     return typeof n === 'string' && n.trim().length > 0 && n.length <= MAX_NAME && !/[<>]/.test(n) && !/https?:\/\/|mega\.(nz|co\.nz|io)|od\.lk\//i.test(n);
@@ -642,7 +651,7 @@
     SCHEMA_VERSION: SCHEMA_VERSION, DATA_PATH: DATA_PATH, MONTH_NAMES: MONTH_NAMES, MEGA_URL_RE: MEGA_URL_RE, OD_URL_RE: OD_URL_RE, ARTIST_RE: ARTIST_RE,
     esc: esc, clone: clone, isValidDate: isValidDate, todayISO: todayISO, addDays: addDays, monthOf: monthOf, monthLabel: monthLabel,
     formatDate: formatDate, normalizeArtistName: normalizeArtistName, artistKey: artistKey, defaultFileName: defaultFileName,
-    normalizeLinkUrl: normalizeLinkUrl, normalizeMegaUrl: normalizeLinkUrl, isLinkUrl: isLinkUrl, linkHost: linkHost, isValidFileName: isValidFileName,
+    normalizeLinkUrl: normalizeLinkUrl, normalizeMegaUrl: normalizeLinkUrl, isLinkUrl: isLinkUrl, linkHost: linkHost, directUrl: directUrl, isValidFileName: isValidFileName,
     emptyData: emptyData, canonicalize: canonicalize, serialize: serialize, publicView: publicView, validate: validate, assertValid: assertValid, parse: parse, sanitize: sanitize,
     isHidden: isHidden, setHidden: setHidden, visibleView: visibleView, hiddenList: hiddenList,
     packsList: packsList, setPacks: setPacks, PACK_ID_RE: PACK_ID_RE,
