@@ -248,7 +248,16 @@ body.has-player #scroll-top{bottom:6.5rem}
       </button>
       <div class="absolute left-0 top-full mt-1 w-56 rounded-md bg-[#16161b] border border-zinc-700/80 shadow-2xl py-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50 translate-y-1 group-hover:translate-y-0" id="archive-dropdown"></div>
     </div>
-    <a class="text-fuchsia-400 hover:text-fuchsia-300 transition-colors duration-200 py-2 relative after:absolute after:bottom-0 after:left-0 after:w-0 after:h-[2px] after:bg-fuchsia-500 after:transition-all after:duration-300 hover:after:w-full" href="djnev.html">DJ NEV</a>
+    <div class="relative group">
+      <button class="flex items-center gap-1.5 text-fuchsia-400 hover:text-fuchsia-300 transition-colors py-2" type="button" aria-haspopup="true">
+        <span>PACKS</span>
+        <svg class="w-3.5 h-3.5 fill-current transition-transform duration-300 group-hover:rotate-180" viewBox="0 0 20 20"><path clip-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" fill-rule="evenodd"/></svg>
+      </button>
+      <div class="absolute left-0 top-full mt-1 w-56 rounded-md bg-[#16161b] border border-zinc-700/80 shadow-2xl py-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible group-focus-within:opacity-100 group-focus-within:visible transition-all duration-200 z-50 translate-y-1 group-hover:translate-y-0">
+        <p class="px-4 pt-1 pb-2 text-[10px] font-black tracking-widest text-zinc-500">PACKS DE DJS</p>
+        <a href="djnev.html" class="block px-4 py-2.5 text-xs tracking-wider font-extrabold text-zinc-300 hover:bg-fuchsia-600 hover:text-white transition-all">DJ NEV</a>
+      </div>
+    </div>
     <a class="hover:text-white transition-colors duration-200 py-2 relative after:absolute after:bottom-0 after:left-0 after:w-0 after:h-[2px] after:bg-brand-neon after:transition-all after:duration-300 hover:after:w-full" href="https://djpoolworld.blogspot.com/" target="_blank">BLOG</a>
     <a class="hover:text-white transition-colors duration-200 py-2 relative after:absolute after:bottom-0 after:left-0 after:w-0 after:h-[2px] after:bg-brand-neon after:transition-all after:duration-300 hover:after:w-full" href="https://soundcloud.com/wildsoundsmusic" target="_blank">WILD SOUNDS</a>
     <a class="hover:text-white transition-colors duration-200 py-2 relative after:absolute after:bottom-0 after:left-0 after:w-0 after:h-[2px] after:bg-brand-neon after:transition-all after:duration-300 hover:after:w-full" href="https://sharkmurcia-suscripciones.blogspot.com/p/suscripciones.html" target="_blank">SHARK MURCIA</a>
@@ -276,7 +285,8 @@ body.has-player #scroll-top{bottom:6.5rem}
 <div id="mobile-nav" class="hidden xl:hidden px-6 pb-4 space-y-1 border-t border-zinc-800/50 slide-down max-h-[calc(100vh-5rem)] overflow-y-auto">
   <button id="mobile-subscribe" type="button" onclick="document.getElementById('mobile-nav').classList.add('hidden'); showSubscribeModal()" class="sm:hidden w-full mt-3 mb-1 py-3 rounded-lg bg-gradient-to-r from-fuchsia-600 to-pink-600 text-white text-xs font-black tracking-widest shadow-[0_0_14px_rgba(236,72,153,.35)]">SUSCRIBIRSE · 100€/AÑO</button>
   <div id="mobile-pools-links"></div>
-  <a href="djnev.html" class="block py-2.5 text-xs font-bold tracking-widest text-fuchsia-400 hover:text-fuchsia-300 transition-colors">DJ NEV</a>
+  <p class="pt-3 pb-1 text-[10px] font-black tracking-widest text-zinc-500">PACKS</p>
+  <a href="djnev.html" class="block py-2.5 pl-3 text-xs font-bold tracking-widest text-zinc-400 hover:text-fuchsia-300 transition-colors">DJ NEV</a>
   <a href="https://djpoolworld.blogspot.com/" target="_blank" class="block py-2.5 text-xs font-bold tracking-widest text-zinc-400 hover:text-brand-neon transition-colors">BLOG</a>
   <a href="https://soundcloud.com/wildsoundsmusic" target="_blank" class="block py-2.5 text-xs font-bold tracking-widest text-zinc-400 hover:text-brand-neon transition-colors">WILD SOUNDS</a>
   <a href="https://sharkmurcia-suscripciones.blogspot.com/p/suscripciones.html" target="_blank" class="block py-2.5 text-xs font-bold tracking-widest text-zinc-400 hover:text-brand-neon transition-colors">SHARK MURCIA</a>
