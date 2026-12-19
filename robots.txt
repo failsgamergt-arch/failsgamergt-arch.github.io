@@ -2,7 +2,9 @@
 User-agent: *
 Allow: /
 Disallow: /admin.html
-Disallow: /dpw-data/
 Disallow: /tools/
+# la web lee el catalogo publico (sin enlaces) de aqui: Google lo necesita para ver las pools
+Allow: /dpw-data/pools.json
+Disallow: /dpw-data/
 
 Sitemap: https://djpoolworld.com/sitemap.xml
