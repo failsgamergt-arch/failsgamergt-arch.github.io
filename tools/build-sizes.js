@@ -7,6 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const store = require('./dpw-store.js');
+const DPW = require('../js/dpw-data.js');
 
 const RCLONE = process.env.DPW_RCLONE ||
   'C:/Users/Javier/AppData/Local/Microsoft/WinGet/Packages/Rclone.Rclone_Microsoft.Winget.Source_8wekyb3d8bbwe/rclone-v1.76.0-windows-amd64/rclone.exe';
@@ -26,13 +27,16 @@ async function main() {
   const { data } = await store.open();
   const result = {};
   const missing = [];
-  Object.keys(data.days).forEach(date => Object.keys(data.days[date]).forEach(artist => data.days[date][artist].forEach(f => {
+  const add = (f, where) => {
     const m = OD_NAME_RE.exec(f.url || '');
     const file = m ? decodeURIComponent(m[1]) : null;
     const bytes = file ? sizes.get(file) : undefined;
     if (Number.isInteger(bytes) && bytes > 0) result[f.name] = bytes;
-    else missing.push(date + ' ' + artist + ': ' + f.name);
-  })));
+    else missing.push(where + ': ' + f.name);
+  };
+  Object.keys(data.days).forEach(date => Object.keys(data.days[date]).forEach(artist => data.days[date][artist].forEach(f => add(f, date + ' ' + artist))));
+  // packs sueltos (p.ej. DJ NEV), que no van por dias
+  DPW.packsList(data).forEach(p => add(p, p.col + ' / ' + p.cat));
   const sorted = Object.fromEntries(Object.keys(result).sort().map(k => [k, result[k]]));
   console.log(`Packs con tamaño: ${Object.keys(sorted).length} | sin tamaño: ${missing.length}`);
   missing.slice(0, 10).forEach(m => console.log('  SIN TAMAÑO', m));

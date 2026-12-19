@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html class="dark" lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>DJ NEV | Packs - DJ POOL WORLD</title>
+<link rel="icon" href="favicon.jpg" type="image/jpeg">
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script>
+tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        brand: { black:'#0a0a0c', card:'#121216', surface:'#18181f', neon:'#2563eb', neonHover:'#3b82f6', neonMuted:'#1e3a8a', border:'#23232b' }
+      },
+      fontFamily: { sans: ['Montserrat','Inter','system-ui','sans-serif'] }
+    }
+  }
+};
+</script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box}
+.no-scrollbar::-webkit-scrollbar{display:none}
+.no-scrollbar{-ms-overflow-style:none;scrollbar-width:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeScale{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}
+@keyframes slideDown{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulseNeon{0%,100%{box-shadow:0 0 15px rgba(37,99,235,.15)}50%{box-shadow:0 0 30px rgba(37,99,235,.3)}}
+@keyframes shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
+.fade-up{animation:fadeUp .5s ease-out both}
+.fade-scale{animation:fadeScale .3s ease-out both}
+.slide-down{animation:slideDown .25s ease-out both}
+.pulse-neon{animation:pulseNeon 3s ease-in-out infinite}
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .6s ease,transform .6s ease}
+.reveal.visible{opacity:1;transform:translateY(0)}
+.card-hover{transition:all .35s cubic-bezier(.4,0,.2,1)}
+.card-hover:hover{transform:translateY(-4px);box-shadow:0 0 25px rgba(37,99,235,.2)}
+.tab-glow{transition:all .2s ease}
+.tab-glow:hover{text-shadow:0 0 8px rgba(37,99,235,.4);border-color:rgba(96,165,250,.7);box-shadow:0 0 10px rgba(59,130,246,.45),inset 0 0 8px rgba(59,130,246,.15)}
+/* Resplandor neon alrededor de la caratula del artista al pasar el raton (estilo tarjeta iluminada) */
+.pool-card-inner.artist-glow{position:relative;transition:transform .3s ease,box-shadow .3s ease,opacity .3s ease}
+/* Punto de laser que recorre el borde (como la linea neon entre dias): degradado conico que gira, recortado al borde */
+@property --laser-a{syntax:'<angle>';inherits:false;initial-value:0deg}
+.pool-card-inner.artist-glow::after{content:'';position:absolute;inset:-3px;z-index:2;border-radius:15px;padding:3px;pointer-events:none;opacity:1;animation:laserSpin 3s linear infinite;
+  background:conic-gradient(from var(--laser-a),transparent 0 72%,rgba(59,130,246,.9) 86%,rgba(186,230,253,1) 93%,#fff 96.5%,rgba(244,114,182,1) 99%,transparent 100%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
+  filter:drop-shadow(0 0 5px rgba(125,211,252,1)) drop-shadow(0 0 10px rgba(59,130,246,.8))}
+/* Luz y laser SIEMPRE encendidos (pedido del socio 16/12); con el raton encima el laser va mas rapido y brilla mas */
+.pool-card-inner.artist-glow:hover::after{animation-duration:1.8s}
+@keyframes laserSpin{to{--laser-a:360deg}}
+@media (prefers-reduced-motion:reduce){.pool-card-inner.artist-glow::after{animation:none}}
+.pool-card-inner.artist-glow{box-shadow:0 0 0 1px rgba(96,165,250,.4),0 0 18px 5px rgba(59,130,246,.45),0 0 42px 14px rgba(37,99,235,.25),0 0 60px 18px rgba(236,72,153,.08)}
+.pool-card-inner.artist-glow:hover{box-shadow:0 0 0 1px rgba(96,165,250,.55),0 0 26px 8px rgba(59,130,246,.65),0 0 56px 18px rgba(37,99,235,.35),0 0 76px 24px rgba(236,72,153,.14)}
+.download-btn{position:relative;overflow:hidden;transition:all .3s ease}
+.download-btn::before{content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(37,99,235,.1),transparent);transition:left .5s ease}
+.download-btn:hover::before{left:100%}
+.download-btn:hover{background:rgba(37,99,235,.1);box-shadow:0 0 20px rgba(37,99,235,.2)}
+.pool-card-wrapper{perspective:600px}
+.pool-card-inner{transition:transform .5s ease,opacity .3s ease}
+.neon-line{height:1px;background:linear-gradient(90deg,transparent,rgba(37,99,235,.4) 30%,rgba(37,99,235,.4) 70%,transparent);position:relative;overflow:hidden}
+.neon-line::after{content:'';position:absolute;top:0;left:-30%;width:30%;height:100%;background:linear-gradient(90deg,transparent,rgba(37,99,235,.9),transparent);animation:neonSweep 4s ease-in-out infinite}
+@keyframes neonSweep{0%{left:-30%}100%{left:130%}}
+.modal-backdrop{background:rgba(0,0,0,.7);backdrop-filter:blur(4px);transition:opacity .3s ease}
+.modal-content{animation:fadeScale .3s ease-out}
+
+/* Animated gradient background */
+@keyframes gradientShift{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+body::before{content:'';position:fixed;inset:0;z-index:-3;background:#030312 url('fondo.jpg?v=3') center/cover no-repeat;transform-origin:50% 60%;will-change:transform;animation:bgDrift 70s ease-in-out infinite alternate}
+body::after{content:'';position:fixed;inset:0;z-index:-2;background:linear-gradient(180deg,rgba(3,3,18,.35) 0%,rgba(3,3,18,.5) 50%,rgba(3,3,18,.7) 100%)}
+/* Fondo vivo: la Tierra se acerca y gira muy despacio, el anillo late y un barrido de luz la cruza */
+@keyframes bgDrift{0%{transform:scale(1.04) rotate(0deg) translate3d(0,0,0)}50%{transform:scale(1.1) rotate(.6deg) translate3d(-1%,-.6%,0)}100%{transform:scale(1.16) rotate(-.4deg) translate3d(1%,-1.2%,0)}}
+.bg-glow{position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse 70% 45% at 50% 62%,rgba(56,189,248,.16),rgba(37,99,235,.08) 45%,transparent 70%);mix-blend-mode:screen;animation:bgPulse 9s ease-in-out infinite}
+@keyframes bgPulse{0%,100%{opacity:.35}50%{opacity:1}}
+.bg-sweep{position:fixed;inset:-20% -60%;z-index:-1;pointer-events:none;background:linear-gradient(105deg,transparent 42%,rgba(125,211,252,.10) 48%,rgba(244,114,182,.08) 51%,transparent 57%);mix-blend-mode:screen;animation:bgSweep 16s ease-in-out infinite}
+@keyframes bgSweep{0%{transform:translateX(-45%)}55%,100%{transform:translateX(45%)}}
+@media (prefers-reduced-motion:reduce){body::before,.bg-glow,.bg-sweep{animation:none}}
+@keyframes twinkle{0%,100%{opacity:var(--tw-base)}50%{opacity:0.02}}
+@keyframes shootingStar{0%{transform:translateX(0) translateY(0);opacity:1}70%{opacity:1}100%{transform:translateX(300px) translateY(300px);opacity:0}}
+@keyframes eqBounce{0%,100%{transform:scaleY(0.3)}50%{transform:scaleY(1)}}
+
+/* Floating particles */
+@keyframes floatA{0%,100%{transform:translate(0,0)}25%{transform:translate(12px,-30px)}50%{transform:translate(-8px,-15px)}75%{transform:translate(5px,-40px)}}
+@keyframes floatB{0%,100%{transform:translate(0,0)}33%{transform:translate(-15px,-25px)}66%{transform:translate(10px,-35px)}}
+@keyframes floatC{0%,100%{transform:translate(0,0)}20%{transform:translate(20px,-10px)}50%{transform:translate(-12px,-40px)}80%{transform:translate(8px,-20px)}}
+.particle{position:fixed;border-radius:50%;pointer-events:none;z-index:-1}
+
+/* Aurora / nebula glow blobs */
+@keyframes auroraA{0%,100%{transform:translate(0,0) scale(1);opacity:.06}50%{transform:translate(60px,40px) scale(1.3);opacity:.12}}
+@keyframes auroraB{0%,100%{transform:translate(0,0) scale(1.1);opacity:.05}50%{transform:translate(-50px,-30px) scale(.9);opacity:.10}}
+@keyframes auroraC{0%,100%{transform:translate(0,0) scale(1);opacity:.04}33%{transform:translate(30px,-50px) scale(1.2);opacity:.09}66%{transform:translate(-40px,20px) scale(.85);opacity:.07}}
+.aurora{position:fixed;border-radius:50%;pointer-events:none;z-index:-1;filter:blur(80px)}
+
+
+/* Search highlight */
+.search-highlight{background:rgba(37,99,235,.2);border-radius:2px;padding:0 2px}
+
+/* Tracklist accordion */
+.tracklist-toggle{transition:transform .2s ease}
+.tracklist-toggle.open{transform:rotate(180deg)}
+.tracklist-content{max-height:0;overflow:hidden;transition:max-height .4s ease}
+.tracklist-content.open{max-height:600px;overflow-y:auto;overflow-x:hidden}
+.pv-btn{width:22px;height:22px;border-radius:9999px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;color:#a1a1aa;border:1px solid #3f3f46;transition:all .15s}
+.pv-btn:hover,.pv-btn.playing{color:#fff;border-color:#d946ef;background:rgba(217,70,239,.18)}
+.pv-btn .i-pause,.pv-btn.playing .i-play{display:none}
+.pv-btn.playing .i-pause{display:block}
+.pv-btn.loading{animation:pulseNeon 1s ease-in-out infinite}
+/* Corazon de favoritos */
+.fav-btn{width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;color:#52525b;transition:color .15s,transform .15s}
+.fav-btn:hover{color:#f472b6;transform:scale(1.12)}
+.fav-btn.is-fav{color:#ec4899}
+.fav-btn .i-full,.fav-btn.is-fav .i-empty{display:none}
+.fav-btn.is-fav .i-full{display:block}
+/* Etiquetas BPM / tono */
+.tag-bpm,.tag-key{display:inline-flex;align-items:center;padding:0 5px;border-radius:4px;font-size:9px;font-weight:800;letter-spacing:.04em;line-height:15px;flex-shrink:0}
+.pb-title{overflow:hidden;white-space:nowrap}
+.pb-title span{display:inline-block}
+.pb-title.is-long span{animation:pbMarquee var(--pb-dur,8s) ease-in-out infinite alternate}
+@keyframes pbMarquee{0%,15%{transform:translateX(0)}85%,100%{transform:translateX(var(--pb-shift,0))}}
+@media (prefers-reduced-motion:reduce){.pb-title{white-space:normal}.pb-title.is-long span{animation:none}}
+.tag-bpm{background:rgba(37,99,235,.15);color:#93c5fd}
+.tag-key{background:rgba(217,70,239,.15);color:#f0abfc}
+/* Barra de generos: en el movil se desliza; el borde derecho se difumina para que se note que hay mas */
+@media (max-width:639px){.genre-scroll{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}}
+/* Nuevo desde tu ultima visita */
+.new-dot{display:inline-block;width:7px;height:7px;margin-left:6px;border-radius:9999px;background:#ec4899;box-shadow:0 0 8px rgba(236,72,153,.9);vertical-align:middle;animation:pulseNeon 1.6s ease-in-out infinite}
+/* Ecualizador del reproductor (solo se mueve mientras suena) */
+.pb-eq{display:inline-flex;align-items:flex-end;gap:2px;height:16px}
+.pb-eq i{width:3px;border-radius:1px;background:linear-gradient(#f472b6,#2563eb);transform-origin:bottom;transform:scaleY(.25);height:100%}
+#player-bar.is-playing .pb-eq i{animation:eqBounce .8s ease-in-out infinite}
+#player-bar.is-playing .pb-eq i:nth-child(2){animation-delay:.15s}#player-bar.is-playing .pb-eq i:nth-child(3){animation-delay:.3s}#player-bar.is-playing .pb-eq i:nth-child(4){animation-delay:.45s}#player-bar.is-playing .pb-eq i:nth-child(5){animation-delay:.6s}
+/* Reproductor fijo abajo */
+#player-bar .i-pause,#player-bar.is-playing .i-play{display:none}
+#player-bar.is-playing .i-pause{display:block}
+#player-bar.is-loading #pb-play{animation:pulseNeon 1s ease-in-out infinite}
+body.has-player main{padding-bottom:6.5rem}
+body.has-player #scroll-top{bottom:6.5rem}
+/* Novedades: fila que se desliza */
+.nov-marquee{-webkit-mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent);mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent)}
+.nov-track{animation:novScroll var(--nov-dur,60s) linear infinite}
+.nov-marquee:hover .nov-track,.nov-marquee:focus-within .nov-track,.nov-marquee.paused .nov-track{animation-play-state:paused}
+@keyframes novScroll{to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.nov-track{animation:none}.nov-marquee{overflow-x:auto;-webkit-mask-image:none;mask-image:none}.nov-card[data-dup]{display:none}}
+/* Menu de cuenta: en movil se abre con un toque (no hay raton para el hover) */
+#user-area.open #user-dropdown{opacity:1;visibility:visible;transform:translateY(0)}
+
+/* Tab arrows */
+.tab-arrow{cursor:pointer}
+.tab-arrow:hover svg{filter:drop-shadow(0 0 6px rgba(37,99,235,.5))}
+
+/* DJ NEV: tarjetas de pack */
+.nev-card{transition:transform .25s ease}
+.nev-card:hover{transform:translateY(-4px)}
+.nev-cover{position:relative;border-radius:14px;box-shadow:0 0 0 1px rgba(96,165,250,.35),0 0 16px 3px rgba(59,130,246,.25);transition:box-shadow .25s ease}
+.nev-card:hover .nev-cover{box-shadow:0 0 0 1px rgba(244,114,182,.6),0 0 22px 6px rgba(236,72,153,.35),0 0 44px 12px rgba(37,99,235,.25)}
+.nev-play{opacity:0;transform:scale(.85);transition:all .2s ease}
+.nev-card:hover .nev-play,.nev-play:focus-visible{opacity:1;transform:scale(1)}
+@media (hover:none){.nev-play{opacity:1;transform:scale(1)}}
+.nev-chip.active{background:linear-gradient(90deg,#c026d3,#db2777);border-color:transparent;color:#fff;box-shadow:0 0 14px rgba(236,72,153,.4)}
+.line-clamp-2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+</style>
+</head>
+<body class="bg-[#030312] text-zinc-100 font-sans min-h-screen antialiased selection:bg-brand-neon selection:text-white overflow-x-hidden">
+
+<!-- Fondo vivo: brillo que late sobre el anillo de la Tierra + barrido de luz -->
+<div class="bg-glow" aria-hidden="true"></div>
+<div class="bg-sweep" aria-hidden="true"></div>
+<!-- Nebula / cosmic glow blobs -->
+<div class="aurora" style="width:700px;height:600px;top:-5%;left:-10%;background:radial-gradient(ellipse,rgba(0,200,240,.35),rgba(0,120,200,.1) 50%,transparent 70%);animation:auroraA 25s ease-in-out infinite"></div>
+<div class="aurora" style="width:800px;height:650px;top:20%;right:-15%;background:radial-gradient(ellipse,rgba(236,72,153,.16),rgba(150,20,110,.05) 50%,transparent 70%);animation:auroraB 30s ease-in-out infinite"></div>
+<div class="aurora" style="width:650px;height:500px;bottom:5%;left:10%;background:radial-gradient(ellipse,rgba(150,80,255,.28),rgba(90,20,200,.06) 50%,transparent 70%);animation:auroraC 22s ease-in-out infinite"></div>
+<div class="aurora" style="width:500px;height:400px;top:50%;right:15%;background:radial-gradient(ellipse,rgba(0,220,240,.25),transparent 65%);animation:auroraA 28s ease-in-out infinite;animation-delay:-10s"></div>
+<div class="aurora" style="width:600px;height:550px;top:8%;left:40%;background:radial-gradient(ellipse,rgba(120,0,200,.2),rgba(60,0,120,.05) 50%,transparent 70%);animation:auroraB 35s ease-in-out infinite;animation-delay:-5s"></div>
+<div class="aurora" style="width:550px;height:450px;top:70%;left:50%;background:radial-gradient(ellipse,rgba(0,160,255,.18),transparent 65%);animation:auroraC 32s ease-in-out infinite;animation-delay:-15s"></div>
+<div class="aurora" style="width:600px;height:500px;top:35%;left:25%;background:radial-gradient(ellipse,rgba(217,70,239,.1),transparent 60%);animation:auroraA 40s ease-in-out infinite;animation-delay:-20s"></div>
+
+<!-- Particles (generated by JS) -->
+<div id="particles-container"></div>
+
+<script>
+(function(){
+  var c=document.getElementById('particles-container');
+  var colors=['rgba(37,99,235,','rgba(100,149,237,','rgba(139,92,246,','rgba(6,182,212,','rgba(255,255,255,'];
+  var anims=['floatA','floatB','floatC'];
+  for(var i=0;i<40;i++){
+    var d=document.createElement('div');
+    d.className='particle';
+    var col=colors[Math.floor(Math.random()*colors.length)];
+    var sz=Math.random()*4+1;
+    var op=Math.random()*0.2+0.05;
+    var dur=Math.random()*14+6;
+    var del=Math.random()*-20;
+    var anim=anims[Math.floor(Math.random()*anims.length)];
+    d.style.cssText='width:'+sz+'px;height:'+sz+'px;top:'+Math.random()*100+'%;left:'+Math.random()*100+'%;background:'+col+op+');box-shadow:0 0 '+(sz*3)+'px '+col+(op*.6)+');animation:'+anim+' '+dur+'s linear infinite;animation-delay:'+del+'s';
+    c.appendChild(d);
+  }
+  // Stars - small distant
+  for(var i=0;i<200;i++){
+    var d=document.createElement('div');
+    d.className='particle';
+    var sz=Math.random()*1.5+0.2;
+    var op=Math.random()*0.5+0.1;
+    var twDur=Math.random()*6+3;
+    var r=Math.random();
+    var starCol=r>0.9?'rgba(100,200,255,'+op+')':r>0.8?'rgba(200,150,255,'+op+')':r>0.7?'rgba(255,170,220,'+op+')':'rgba(255,255,255,'+op+')';
+    d.style.cssText='width:'+sz+'px;height:'+sz+'px;top:'+Math.random()*100+'%;left:'+Math.random()*100+'%;background:'+starCol+';--tw-base:'+op+';animation:twinkle '+twDur+'s ease-in-out infinite;animation-delay:'+Math.random()*-10+'s';
+    c.appendChild(d);
+  }
+  // Bright stars - larger, fewer
+  for(var i=0;i<15;i++){
+    var d=document.createElement('div');
+    d.className='particle';
+    var sz=Math.random()*2.5+1.5;
+    var op=Math.random()*0.4+0.3;
+    var twDur=Math.random()*4+2;
+    var r=Math.random();
+    var bCol=r>0.6?'rgba(100,200,255,'+op+')':r>0.3?'rgba(200,180,255,'+op+')':'rgba(255,255,255,'+op+')';
+    d.style.cssText='width:'+sz+'px;height:'+sz+'px;top:'+Math.random()*100+'%;left:'+Math.random()*100+'%;background:'+bCol+';border-radius:50%;box-shadow:0 0 '+(sz*4)+'px '+bCol+',0 0 '+(sz*8)+'px '+bCol+';--tw-base:'+op+';animation:twinkle '+twDur+'s ease-in-out infinite;animation-delay:'+Math.random()*-8+'s';
+    c.appendChild(d);
+  }
+})();
+</script>
+
+<!-- ========== HEADER ========== -->
+<header class="sticky top-0 z-50 bg-[#0c0c0f]/95 backdrop-blur-md border-b border-zinc-900/80 transition-shadow duration-300" id="main-header">
+<div class="max-w-[1560px] mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+  <a class="flex items-center gap-2 sm:gap-3 group min-w-0" href="pools.html" aria-label="DJ Pool World: pools">
+    <div class="hidden sm:flex items-end gap-[2px] h-6 group-hover:opacity-80 transition-opacity">
+      <span class="w-[3px] rounded-sm bg-brand-neon origin-bottom" style="height:10px;animation:eqBounce 0.8s ease-in-out infinite"></span>
+      <span class="w-[3px] rounded-sm bg-brand-neon origin-bottom" style="height:18px;animation:eqBounce 0.8s ease-in-out infinite 0.15s"></span>
+      <span class="w-[3px] rounded-sm bg-brand-neon origin-bottom" style="height:12px;animation:eqBounce 0.8s ease-in-out infinite 0.3s"></span>
+      <span class="w-[3px] rounded-sm bg-brand-neon origin-bottom" style="height:22px;animation:eqBounce 0.8s ease-in-out infinite 0.45s"></span>
+      <span class="w-[3px] rounded-sm bg-brand-neon origin-bottom" style="height:8px;animation:eqBounce 0.8s ease-in-out infinite 0.6s"></span>
+    </div>
+    <div class="flex items-center tracking-tight gap-1 sm:gap-1.5 whitespace-nowrap">
+      <span class="text-lg sm:text-xl lg:text-2xl font-black text-white tracking-wide lg:tracking-wider group-hover:text-zinc-200 transition-colors">DJ POOL</span>
+      <svg class="w-3.5 h-3.5 sm:w-5 sm:h-5 text-brand-neon flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+      <span class="text-lg sm:text-xl lg:text-2xl font-black text-brand-neon group-hover:text-brand-neonHover transition-colors">WORLD</span>
+      <img src="logo-dpw.png" alt="DJ Pool World" class="w-10 h-10 sm:w-12 sm:h-12 lg:w-16 lg:h-16 ml-0.5 sm:ml-1 flex-shrink-0 drop-shadow-[0_0_10px_rgba(37,99,235,.5)] group-hover:scale-110 transition-transform duration-300">
+    </div>
+  </a>
+
+  <nav class="hidden xl:flex items-center gap-5 2xl:gap-7 text-[12px] 2xl:text-[13px] font-bold tracking-widest text-zinc-300 whitespace-nowrap">
+    <a class="hover:text-white transition-colors duration-200 py-2 relative after:absolute after:bottom-0 after:left-0 after:h-[2px] after:transition-all after:duration-300 after:w-0 after:bg-brand-neon hover:after:w-full" href="pools.html">POOLS</a>
+    <a class="text-fuchsia-400 py-2 relative after:absolute after:bottom-0 after:left-0 after:h-[2px] after:transition-all after:duration-300 after:w-full after:bg-fuchsia-500" href="djnev.html" aria-current="page">DJ NEV</a>
+    <a class="hover:text-white transition-colors duration-200 py-2 relative after:absolute after:bottom-0 after:left-0 after:w-0 after:h-[2px] after:bg-brand-neon after:transition-all after:duration-300 hover:after:w-full" href="https://djpoolworld.blogspot.com/" target="_blank">BLOG</a>
+    <a class="hover:text-white transition-colors duration-200 py-2 relative after:absolute after:bottom-0 after:left-0 after:w-0 after:h-[2px] after:bg-brand-neon after:transition-all after:duration-300 hover:after:w-full" href="https://soundcloud.com/wildsoundsmusic" target="_blank">WILD SOUNDS</a>
+    <a class="hover:text-white transition-colors duration-200 py-2 relative after:absolute after:bottom-0 after:left-0 after:w-0 after:h-[2px] after:bg-brand-neon after:transition-all after:duration-300 hover:after:w-full" href="https://sharkmurcia-suscripciones.blogspot.com/p/suscripciones.html" target="_blank">SHARK MURCIA</a>
+    <a class="hidden hover:text-brand-neon transition-colors duration-200 py-2 relative after:absolute after:bottom-0 after:left-0 after:w-0 after:h-[2px] after:bg-brand-neon after:transition-all after:duration-300 hover:after:w-full" href="admin.html" id="nav-admin">ADMIN</a>
+  </nav>
+
+  <div class="flex items-center gap-2 sm:gap-4 2xl:gap-6 flex-shrink-0">
+    <button id="btn-subscribe" onclick="showSubscribeModal()" class="hidden sm:inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-gradient-to-r from-fuchsia-600 to-pink-600 text-white text-xs font-black tracking-widest hover:from-fuchsia-500 hover:to-pink-500 transition-all duration-200 shadow-[0_0_14px_rgba(236,72,153,.35)] hover:shadow-[0_0_22px_rgba(236,72,153,.55)]">SUSCRIBIRSE</button>
+    <!-- User dropdown -->
+    <div class="relative group" id="user-area">
+      <button class="flex items-center gap-2 text-xs sm:text-sm font-bold tracking-wider text-zinc-200 hover:text-brand-neon transition-colors duration-200 py-2" type="button" id="btn-login">
+        <svg class="w-5 h-5 text-brand-neon fill-current" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+        <span class="hidden lg:inline" id="user-display">MI CUENTA</span>
+        <span class="hidden px-1.5 py-0.5 rounded text-[9px] font-black bg-brand-neon text-black tracking-wider" id="admin-badge">ADMIN</span>
+        <svg class="w-3.5 h-3.5 fill-current transition-transform duration-300 group-hover:rotate-180 text-zinc-500" viewBox="0 0 20 20"><path clip-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" fill-rule="evenodd"/></svg>
+      </button>
+      <div class="absolute right-0 top-full mt-1 w-56 rounded-md bg-[#16161b] border border-zinc-700/80 shadow-2xl py-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50 translate-y-1 group-hover:translate-y-0" id="user-dropdown"></div>
+    </div>
+    <!-- Mobile menu -->
+    <button onclick="document.getElementById('mobile-nav').classList.toggle('hidden')" class="xl:hidden text-zinc-400 hover:text-white p-2 transition-colors">
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+  </div>
+</div>
+<div id="mobile-nav" class="hidden xl:hidden px-6 pb-4 space-y-1 border-t border-zinc-800/50 slide-down max-h-[calc(100vh-5rem)] overflow-y-auto">
+  <button id="mobile-subscribe" type="button" onclick="document.getElementById('mobile-nav').classList.add('hidden'); showSubscribeModal()" class="sm:hidden w-full mt-3 mb-1 py-3 rounded-lg bg-gradient-to-r from-fuchsia-600 to-pink-600 text-white text-xs font-black tracking-widest shadow-[0_0_14px_rgba(236,72,153,.35)]">SUSCRIBIRSE · 100€/AÑO</button>
+  <a href="pools.html" class="block py-2.5 text-xs font-bold tracking-widest text-zinc-400 hover:text-brand-neon transition-colors">POOLS</a>
+  <a href="djnev.html" class="block py-2.5 text-xs font-bold tracking-widest text-fuchsia-400">DJ NEV</a>
+  <a href="https://djpoolworld.blogspot.com/" target="_blank" class="block py-2.5 text-xs font-bold tracking-widest text-zinc-400 hover:text-brand-neon transition-colors">BLOG</a>
+  <a href="https://soundcloud.com/wildsoundsmusic" target="_blank" class="block py-2.5 text-xs font-bold tracking-widest text-zinc-400 hover:text-brand-neon transition-colors">WILD SOUNDS</a>
+  <a href="https://sharkmurcia-suscripciones.blogspot.com/p/suscripciones.html" target="_blank" class="block py-2.5 text-xs font-bold tracking-widest text-zinc-400 hover:text-brand-neon transition-colors">SHARK MURCIA</a>
+  <a href="admin.html" id="mobile-admin" class="hidden py-2.5 text-xs font-bold tracking-widest text-brand-neon hover:text-brand-neonHover transition-colors">ADMIN PANEL</a>
+</div>
+</header>
+
+<!-- ========== LOGIN MODAL ========== -->
+<div class="fixed inset-0 z-[100] hidden items-center justify-center modal-backdrop" id="login-modal">
+<div class="modal-content bg-[#14141a] border border-zinc-700/80 rounded-2xl p-8 w-full max-w-sm mx-4 shadow-2xl relative">
+  <button onclick="hideLoginModal()" class="absolute top-4 right-4 text-zinc-500 hover:text-white transition-colors">
+    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+  </button>
+  <h2 class="text-xl font-black text-brand-neon tracking-wider mb-6">INICIAR SESION</h2>
+  <form onsubmit="handleLogin(event)">
+    <div class="space-y-4">
+      <div>
+        <label class="block text-xs font-bold tracking-wider text-zinc-400 mb-1.5">USUARIO</label>
+        <input type="text" id="login-user" required class="w-full bg-[#0c0c10] border border-zinc-700 rounded-lg px-4 py-3 text-sm text-white placeholder-zinc-600 focus:border-brand-neon focus:ring-1 focus:ring-brand-neon/50 outline-none transition-all" placeholder="tu usuario">
+      </div>
+      <div>
+        <label class="block text-xs font-bold tracking-wider text-zinc-400 mb-1.5">PASSWORD</label>
+        <input type="password" id="login-pass" required class="w-full bg-[#0c0c10] border border-zinc-700 rounded-lg px-4 py-3 text-sm text-white placeholder-zinc-600 focus:border-brand-neon focus:ring-1 focus:ring-brand-neon/50 outline-none transition-all" placeholder="********">
+      </div>
+    </div>
+    <p class="text-red-500 text-xs mt-3 hidden" id="login-error">Usuario o password incorrectos</p>
+    <button type="submit" id="login-submit" class="mt-6 w-full py-3 rounded-lg bg-brand-neon text-white font-black tracking-widest text-sm hover:bg-brand-neonHover disabled:opacity-60 transition-all duration-200 hover:shadow-[0_0_20px_rgba(37,99,235,.3)]">ENTRAR</button>
+  </form>
+</div>
+</div>
+
+<!-- ========== SUBSCRIBE MODAL ========== -->
+<div class="fixed inset-0 z-[100] hidden items-center justify-center modal-backdrop" id="subscribe-modal">
+<div class="modal-content bg-[#14141a] border border-zinc-700/80 rounded-2xl p-8 w-full max-w-sm mx-4 shadow-2xl relative">
+  <button onclick="hideSubscribeModal()" class="absolute top-4 right-4 text-zinc-500 hover:text-white transition-colors">
+    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+  </button>
+  <h2 class="text-xl font-black text-brand-neon tracking-wider mb-2">SUSCRIPCION</h2>
+  <p class="text-xs text-zinc-500 font-bold tracking-wider mb-6">ACCESO COMPLETO A DJ POOL WORLD</p>
+  <div class="text-center py-4 mb-4 rounded-xl bg-[#0c0c10] border border-zinc-800">
+    <span class="text-4xl font-black text-white">100&#8364;</span>
+    <span class="text-sm text-zinc-400 font-bold">/año</span>
+  </div>
+  <div class="space-y-3 mb-6">
+    <div class="flex items-start gap-2.5">
+      <svg class="w-4 h-4 text-brand-neon mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
+      <span class="text-sm text-zinc-300">Acceso a todas las pools y descargas</span>
+    </div>
+    <div class="flex items-start gap-2.5">
+      <svg class="w-4 h-4 text-brand-neon mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
+      <span class="text-sm text-zinc-300">Actualizaciones mensuales de catalogo</span>
+    </div>
+    <div class="flex items-start gap-2.5">
+      <svg class="w-4 h-4 text-fuchsia-400 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
+      <span class="text-sm text-white font-bold">Acceso a descargas de años anteriores</span>
+    </div>
+    <div class="flex items-start gap-2.5">
+      <svg class="w-4 h-4 text-brand-neon mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
+      <span class="text-sm text-zinc-300">Usuario y password personalizados</span>
+    </div>
+  </div>
+  <div class="rounded-xl bg-[#0c0c10] border border-zinc-800 p-4 mb-6">
+    <p class="text-xs font-black text-zinc-300 tracking-wider mb-2">COMO SUSCRIBIRTE</p>
+    <ol class="text-xs text-zinc-400 space-y-2 list-decimal list-inside">
+      <li>Realiza el pago de <span class="text-white font-bold">100&#8364;</span> via <a href="https://www.paypal.com/paypalme/djpoolworld/100" target="_blank" class="text-blue-400 font-bold hover:text-blue-300 underline transition-colors">PayPal</a></li>
+      <li>Envia foto o captura del comprobante a:<br><a href="mailto:djpoolworld@gmail.com" class="text-brand-neon font-bold hover:text-brand-neonHover transition-colors">djpoolworld@gmail.com</a></li>
+      <li>Se te creara un usuario con acceso completo a la web y las descargas</li>
+    </ol>
+  </div>
+  <p class="text-[11px] text-zinc-500 leading-relaxed mb-5">Al suscribirte aceptas las <a href="legal.html#condiciones" target="_blank" class="text-zinc-300 underline hover:text-brand-neon">condiciones de la suscripcion</a> y la <a href="legal.html#privacidad" target="_blank" class="text-zinc-300 underline hover:text-brand-neon">politica de privacidad</a>.</p>
+  <button onclick="hideSubscribeModal()" class="w-full py-3 rounded-lg bg-brand-neon text-black font-black tracking-widest text-sm hover:bg-brand-neonHover transition-all duration-200">ENTENDIDO</button>
+</div>
+</div>
+
+<!-- ========== DOWNLOAD MODAL ========== -->
+<div class="fixed inset-0 z-[100] hidden items-center justify-center modal-backdrop" id="download-modal">
+<div class="modal-content bg-[#14141a] border border-zinc-700/80 rounded-2xl p-8 w-full max-w-lg mx-4 shadow-2xl relative max-h-[80vh] overflow-y-auto">
+  <button onclick="hideDownloadModal()" class="absolute top-4 right-4 text-zinc-500 hover:text-white transition-colors z-10">
+    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+  </button>
+  <h2 class="text-lg font-black text-brand-neon tracking-wider mb-2" id="dl-modal-title">DESCARGAS</h2>
+  <p class="text-xs text-zinc-500 mb-5" id="dl-modal-sub"></p>
+  <div id="dl-modal-links" class="space-y-2"></div>
+  <div id="dl-modal-noauth" class="hidden text-center py-8">
+    <svg class="w-12 h-12 text-zinc-600 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+    <p class="text-zinc-400 font-bold text-sm mb-4">Suscribete para descargar este pack y todo el catalogo</p>
+    <div class="flex flex-wrap items-center justify-center gap-3">
+      <button onclick="hideDownloadModal(); showSubscribeModal();" class="px-6 py-2.5 rounded-lg bg-gradient-to-r from-fuchsia-600 to-pink-600 text-white font-black tracking-widest text-xs shadow-[0_0_14px_rgba(236,72,153,.35)]">SUSCRIBIRSE · 100€/AÑO</button>
+      <button onclick="hideDownloadModal(); showLoginModal();" class="px-6 py-2.5 rounded-lg border border-zinc-600 text-zinc-200 font-black tracking-widest text-xs hover:border-brand-neon hover:text-brand-neon transition-all">YA SOY SUSCRIPTOR</button>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ========== REPRODUCTOR (aparece al escuchar una vista previa) ========== -->
+<div id="player-bar" class="hidden fixed left-0 right-0 bottom-0 z-[90] px-2 pb-2 sm:px-4 sm:pb-3 pointer-events-none">
+  <div class="pointer-events-auto mx-auto max-w-3xl rounded-2xl border border-fuchsia-500/40 bg-[#0d0b16]/95 backdrop-blur-md shadow-[0_0_30px_rgba(217,70,239,.25)] px-3 sm:px-4 pt-2.5 pb-2">
+    <div class="flex items-center gap-2 sm:gap-3">
+      <button type="button" id="pb-prev" data-action="player-prev" class="p-1.5 text-zinc-400 hover:text-white disabled:opacity-30" aria-label="Anterior"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5.5v13a1 1 0 01-1.52.85L9.5 13.7a2 2 0 010-3.4l8.98-5.65A1 1 0 0120 5.5z"/></svg></button>
+      <button type="button" id="pb-play" data-action="player-toggle" class="w-10 h-10 rounded-full bg-gradient-to-br from-fuchsia-600 to-brand-neon text-white flex items-center justify-center flex-shrink-0 shadow-[0_0_14px_rgba(217,70,239,.45)]" aria-label="Reproducir o pausar">
+        <svg class="i-play w-4 h-4 ml-0.5" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 001.52.85l12-7.5a1 1 0 000-1.7l-12-7.5A1 1 0 007 4.5z"/></svg>
+        <svg class="i-pause w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
+      </button>
+      <button type="button" id="pb-next" data-action="player-next" class="p-1.5 text-zinc-400 hover:text-white disabled:opacity-30" aria-label="Siguiente"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5.5v13a1 1 0 001.52.85l8.98-5.65a2 2 0 000-3.4L5.52 4.65A1 1 0 004 5.5z"/></svg></button>
+      <span class="pb-eq flex-shrink-0 ml-1" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+      <div class="flex-1 min-w-0 ml-1">
+        <p id="pb-title" class="pb-title text-xs sm:text-sm font-bold text-white"><span id="pb-title-in"></span></p>
+        <p id="pb-sub" class="text-[10px] text-zinc-400 truncate"></p>
+      </div>
+      <span id="pb-time" class="hidden sm:inline text-[10px] text-zinc-500 tabular-nums">0:00 / 0:30</span>
+      <span id="pb-fav"></span>
+      <button type="button" data-action="player-close" class="p-1.5 text-zinc-500 hover:text-white" aria-label="Cerrar reproductor"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
+    </div>
+    <div id="pb-track" data-action="player-seek" class="mt-2 h-1.5 rounded-full bg-zinc-800 overflow-hidden cursor-pointer"><div id="pb-fill" class="h-full bg-gradient-to-r from-brand-neon to-fuchsia-500" style="width:0"></div></div>
+  </div>
+</div>
+
+<!-- ========== MAIN ========== -->
+<main class="max-w-[1560px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-10 overflow-x-hidden">
+
+  <!-- Hero -->
+  <section class="border border-white/10 bg-[#1e2d5a]/30 backdrop-blur-sm rounded-2xl p-6 sm:p-8 lg:p-10 relative z-20">
+    <div class="absolute inset-0 overflow-hidden rounded-2xl pointer-events-none">
+      <div class="absolute -right-20 -top-20 w-96 h-96 bg-fuchsia-500/10 rounded-full blur-3xl"></div>
+      <div class="absolute -left-40 bottom-0 w-80 h-80 bg-brand-neon/10 rounded-full blur-3xl"></div>
+    </div>
+    <div class="relative z-10 max-w-4xl">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="flex items-end gap-[2px] h-10 sm:h-12" aria-hidden="true">
+          <span class="w-[3px] rounded-sm bg-fuchsia-500 origin-bottom" style="height:35%;animation:eqBounce 0.9s ease-in-out infinite"></span>
+          <span class="w-[3px] rounded-sm bg-fuchsia-500 origin-bottom" style="height:65%;animation:eqBounce 0.9s ease-in-out infinite 0.12s"></span>
+          <span class="w-[3px] rounded-sm bg-fuchsia-500 origin-bottom" style="height:45%;animation:eqBounce 0.9s ease-in-out infinite 0.24s"></span>
+          <span class="w-[3px] rounded-sm bg-fuchsia-500 origin-bottom" style="height:85%;animation:eqBounce 0.9s ease-in-out infinite 0.36s"></span>
+          <span class="w-[3px] rounded-sm bg-fuchsia-500 origin-bottom" style="height:30%;animation:eqBounce 0.9s ease-in-out infinite 0.48s"></span>
+        </div>
+        <div>
+          <span class="text-xs sm:text-sm font-black tracking-[0.25em] text-brand-neon uppercase block">DJ POOL WORLD · EXCLUSIVO</span>
+          <span class="text-[10px] sm:text-xs text-fuchsia-400 font-bold tracking-widest uppercase">Remixes, Packchanga, Míticas y Mashup &amp; Extended</span>
+        </div>
+      </div>
+      <h1 class="text-4xl sm:text-5xl lg:text-6xl font-black uppercase text-white tracking-tight mb-3">DJ NEV <span class="text-fuchsia-500">|</span> PACKS</h1>
+      <p class="text-blue-100/70 text-sm sm:text-base font-medium leading-relaxed">Todos los packs de DJ Nev en un solo sitio: escucha cada canción antes de descargar.</p>
+      <div class="flex flex-wrap items-center gap-3 mt-5">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-fuchsia-500/15 border border-fuchsia-400/40 text-fuchsia-300 text-[11px] font-bold tracking-wider"><span id="stat-packs">–</span> PACKS</span>
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/30 text-blue-400 text-[11px] font-bold tracking-wider"><span id="stat-tracks">–</span> TRACKS</span>
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-zinc-800/50 border border-zinc-700/50 text-zinc-400 text-[11px] font-bold tracking-wider"><span id="stat-cats">–</span> CATEGORÍAS</span>
+      </div>
+      <div id="hero-cta" class="hidden mt-5 flex-wrap items-center gap-3">
+        <button type="button" onclick="showSubscribeModal()" class="px-5 py-2.5 rounded-lg bg-gradient-to-r from-fuchsia-600 to-pink-600 text-white text-xs font-black tracking-widest shadow-[0_0_14px_rgba(236,72,153,.35)] hover:from-fuchsia-500 hover:to-pink-500 transition-all">SUSCRIBIRSE · 100€/AÑO</button>
+      </div>
+      <div class="mt-6 relative max-w-lg">
+        <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+        <input type="search" id="nev-search" placeholder="Buscar pack, artista o canción..." autocomplete="off" class="w-full bg-[#0c0c10]/80 border border-zinc-700/80 rounded-xl pl-10 pr-4 py-3 text-sm text-white placeholder-zinc-600 focus:border-fuchsia-500 focus:ring-1 focus:ring-fuchsia-500/50 outline-none transition-all">
+      </div>
+    </div>
+  </section>
+
+  <!-- Categorias -->
+  <nav id="nev-cats" class="genre-scroll no-scrollbar flex gap-2 overflow-x-auto sm:flex-wrap sm:overflow-visible -mx-4 px-4 sm:mx-0 sm:px-0" aria-label="Categorías"></nav>
+
+  <!-- Packs -->
+  <div id="nev-status" class="text-center text-sm text-zinc-500 py-10">Cargando packs...</div>
+  <div id="nev-grid" class="space-y-12"></div>
+
+</main>
+
+<!-- ========== SCROLL TO TOP ========== -->
+<button id="scroll-top" onclick="window.scrollTo({top:0,behavior:'smooth'})" class="fixed bottom-6 right-6 z-40 w-12 h-12 rounded-full bg-brand-neon text-black flex items-center justify-center shadow-[0_0_20px_rgba(37,99,235,.3)] hover:shadow-[0_0_30px_rgba(37,99,235,.5)] hover:scale-110 transition-all duration-300 opacity-0 invisible translate-y-4">
+  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 15l7-7 7 7"/></svg>
+</button>
+
+<!-- ========== FOOTER ========== -->
+<footer class="mt-20 border-t border-zinc-900 bg-[#09090b] py-10 text-center text-xs text-zinc-500">
+<div class="max-w-[1560px] mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+  <div class="flex items-center gap-2">
+    <span class="font-bold text-zinc-300 uppercase tracking-widest">DJ POOL WORLD</span>
+    <span>&copy; 2026</span>  </div>
+  <div class="flex items-center gap-6 text-zinc-400 font-semibold uppercase tracking-wider text-[11px]">
+    <a class="hover:text-brand-neon transition-colors duration-200" href="https://djpoolworld.blogspot.com/" target="_blank">Blog</a>
+    <a class="hover:text-brand-neon transition-colors duration-200" href="https://soundcloud.com/wildsoundsmusic" target="_blank">Wild Sounds</a>
+    <a class="hover:text-brand-neon transition-colors duration-200" href="https://sharkmurcia-suscripciones.blogspot.com/p/suscripciones.html" target="_blank">Shark Murcia</a>
+    <a class="hover:text-brand-neon transition-colors duration-200 hidden" href="admin.html" id="footer-admin">Admin</a>
+  </div>
+</div>
+<div class="max-w-[1560px] mx-auto px-4 mt-6 flex flex-wrap items-center justify-center sm:justify-end gap-x-5 gap-y-2 text-[11px] text-zinc-500">
+  <a class="hover:text-brand-neon transition-colors" href="legal.html#aviso-legal">Aviso legal</a>
+  <a class="hover:text-brand-neon transition-colors" href="legal.html#privacidad">Privacidad</a>
+  <a class="hover:text-brand-neon transition-colors" href="legal.html#cookies">Cookies</a>
+  <a class="hover:text-brand-neon transition-colors" href="legal.html#condiciones">Condiciones de la suscripcion</a>
+</div>
+</footer>
+
+<!-- ========== DATA ========== -->
+<script src="js/dpw-data.js"></script>
+<script src="js/dpw-vault.js"></script>
+<script src="js/dpw-keys.js"></script>
+<script src="js/dpw-github.js"></script>
+<script src="js/dpw-auth.js"></script>
+<script src="js/dpw-tracks.js"></script>
+<script src="js/dpw-player.js"></script>
+<script src="js/djnev-page.js"></script>
+</body>
+</html>
