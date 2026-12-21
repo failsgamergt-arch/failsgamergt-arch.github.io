@@ -1,4 +1,6 @@
-/* DJ POOL WORLD - pagina DJ NEV (djnev.html): packs de DJ Nev por categorias, con vista previa y descarga.
+/* DJ POOL WORLD - paginas de PACKS VIP (djnev.html, 2teamdjs.html...): packs de un DJ por categorias, con vista previa
+ * y descarga. Cada pagina dice cual es con window.DPW_PACKS = { col, dir, label, catOrder?, coverVersion? } antes de cargar
+ * este archivo (sin eso es DJ NEV). Las rutas de abajo usan <dir>: djnev/, 2teamdjs/...
  * Datos:
  *  - dpw-data/pools.json -> packs [{id, col:'DJ NEV', cat, name}] (catalogo publico, SIN enlaces)
  *  - dpw-data/pools.enc  -> los mismos packs con su enlace (solo con sesion; ver loadLinks)
@@ -10,16 +12,18 @@
 'use strict';
 
 const esc = DPW.esc;
-const COLLECTION = 'DJ NEV';
+const CFG = Object.assign({ col: 'DJ NEV', dir: 'djnev', label: 'DJ NEV', coverVersion: 2,
+  catOrder: ['PACK VIP', 'MASHUP Y EXTENDED', 'PACKCHANGA', 'MÍTICAS', 'ARTISTAS', 'ESPECIALES', 'SUMMER'] }, window.DPW_PACKS || {});
+const COLLECTION = CFG.col;
 const SUFFIX_RE = / - Dj Pool World \[DPW\]$/i;
 // Orden de las categorias en la pagina (las que no esten aqui van al final, por orden alfabetico)
-const CAT_ORDER = ['PACK VIP', 'MASHUP Y EXTENDED', 'PACKCHANGA', 'MÍTICAS', 'ARTISTAS', 'ESPECIALES', 'SUMMER'];
+const CAT_ORDER = CFG.catOrder || [];
 const CAT_STYLE = {
   'PACK VIP': 'from-blue-700 to-indigo-950', 'MASHUP Y EXTENDED': 'from-fuchsia-700 to-purple-950',
   'PACKCHANGA': 'from-orange-600 to-rose-900', 'MÍTICAS': 'from-amber-600 to-zinc-950', 'ARTISTAS': 'from-pink-600 to-zinc-950',
   'ESPECIALES': 'from-cyan-700 to-blue-950', 'SUMMER': 'from-yellow-500 to-orange-800'
 };
-const COVER_VERSION = 2; // subir si se cambian las caratulas
+const COVER_VERSION = CFG.coverVersion; // subir (en la pagina) si se cambian las caratulas
 
 let PACKS = [];        // [{id, cat, name, title, vol}]
 let CATALOG = {};      // id -> {tracks, cover}
@@ -51,7 +55,7 @@ function loadPacks() {
     });
 }
 function loadPreviews() {
-  if (!PREVIEWS) PREVIEWS = fetchJson('djnev/previews.json').then(m => (m && typeof m === 'object' ? m : {}));
+  if (!PREVIEWS) PREVIEWS = fetchJson(CFG.dir + '/previews.json').then(m => (m && typeof m === 'object' ? m : {}));
   return PREVIEWS;
 }
 
@@ -67,7 +71,11 @@ function formatBytes(n) {
   return Math.max(1, Math.round(n / 1048576)).toLocaleString('es-ES') + ' MB';
 }
 function sizeOf(p) { return formatBytes(Number(SIZES[p.name])); }
-function catRank(c) { const i = CAT_ORDER.indexOf(c); return i < 0 ? CAT_ORDER.length : i; }
+function catRank(c) {
+  const i = CAT_ORDER.indexOf(c);
+  if (i >= 0) return i;
+  return /^\d{4}$/.test(c) ? CAT_ORDER.length + (3000 - Number(c)) : CAT_ORDER.length + 5000;
+}
 function categories() {
   return [...new Set(PACKS.map(p => p.cat))].sort((a, b) => catRank(a) - catRank(b) || a.localeCompare(b));
 }
@@ -81,12 +89,12 @@ function sortPacks(list) {
 function coverHtml(p) {
   const info = CATALOG[p.id];
   if (info && info.cover) {
-    return '<img src="img/djnev/' + esc(p.id) + '.jpg?v=' + COVER_VERSION + '" alt="' + esc(p.title) + '" loading="lazy" decoding="async" class="absolute inset-0 w-full h-full object-cover rounded-[14px]">';
+    return '<img src="img/' + CFG.dir + '/' + esc(p.id) + '.jpg?v=' + COVER_VERSION + '" alt="' + esc(p.title) + '" loading="lazy" decoding="async" class="absolute inset-0 w-full h-full object-cover rounded-[14px]">';
   }
   const hue = CAT_STYLE[p.cat] || 'from-sky-700 to-zinc-950';
   return '<div class="absolute inset-0 rounded-[14px] bg-gradient-to-br ' + hue + ' flex flex-col items-center justify-center text-center p-3">' +
-    '<span class="text-[10px] font-black tracking-[0.3em] text-white/70">DJ NEV</span>' +
-    '<span class="mt-1 text-sm sm:text-base font-black uppercase text-white leading-tight line-clamp-2">' + esc(p.title.replace(/dj nev/ig, '').trim()) + '</span>' +
+    '<span class="text-[10px] font-black tracking-[0.3em] text-white/70">' + esc(CFG.label) + '</span>' +
+    '<span class="mt-1 text-sm sm:text-base font-black uppercase text-white leading-tight line-clamp-2">' + esc(p.title.replace(new RegExp(CFG.label.replace(/\s+/g, '\\s*'), 'ig'), '').trim()) + '</span>' +
     (p.vol ? '<span class="mt-2 px-2 py-0.5 rounded bg-black/40 text-xs font-black text-white">VOL.' + p.vol + '</span>' : '') +
   '</div>';
 }
@@ -239,7 +247,7 @@ function openPack(id) {
   const linksEl = document.getElementById('dl-modal-links');
   const noAuth = document.getElementById('dl-modal-noauth');
   document.getElementById('dl-modal-title').textContent = p.title;
-  document.getElementById('dl-modal-sub').textContent = 'DJ NEV · ' + p.cat;
+  document.getElementById('dl-modal-sub').textContent = CFG.label + ' · ' + p.cat;
   const tracks = trackListHtml(p);
   if (!user) {
     linksEl.innerHTML = tracks;
@@ -455,7 +463,7 @@ window.addEventListener('scroll', () => {
 updateUserUI();
 Promise.all([
   loadPacks(),
-  fetchJson('djnev/catalog.json?v=' + Math.floor(Date.now() / 3600000)),
+  fetchJson(CFG.dir + '/catalog.json?v=' + Math.floor(Date.now() / 3600000)),
   fetchJson('packs-size.json?v=' + Math.floor(Date.now() / 3600000))
 ]).then(([packs, catalog, sizes]) => {
   PACKS = packs;
