@@ -235,7 +235,7 @@ function downloadHtml(p, link) {
     '<svg class="w-5 h-5 text-fuchsia-400 flex-shrink-0 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10"/></svg>' +
     '<div class="flex-1 min-w-0">' +
       '<p class="text-sm font-bold text-zinc-200 break-words group-hover:text-fuchsia-300 transition-colors">' + esc(link.name) + '</p>' +
-      '<p class="text-[10px] text-zinc-500">' + esc(DPW.linkHost(link.url)) + (size ? ' · <span class="font-bold text-zinc-300">' + esc(size) + '</span>' : '') + '</p>' +
+      (size ? '<p class="text-[10px] font-bold text-zinc-300">' + esc(size) + '</p>' : '') +
     '</div>' +
   '</a>';
 }

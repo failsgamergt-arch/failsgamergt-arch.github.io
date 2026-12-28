@@ -49,7 +49,7 @@ function formatBytes(n) {
 }
 function packSizeText(name) {
   const t = PACK_SIZES ? formatBytes(Number(PACK_SIZES[name])) : '';
-  return t ? ' · ' + t : '';
+  return t || '';
 }
 /** Hueco con el tamaño del pack (se rellena solo si el archivo de tamaños llega despues). */
 function packSizeHtml(name) {
