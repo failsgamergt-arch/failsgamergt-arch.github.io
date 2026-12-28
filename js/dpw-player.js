@@ -1,4 +1,4 @@
-/* DJ POOL WORLD - vista previa de 30 s (trozos en OpenDrive) y reproductor fijo abajo.
+/* DJ POOL WORLD - vista previa (trozos en OpenDrive: 30 s hasta marzo 2026, 60 s desde abril) y reproductor fijo abajo.
  *
  * previews/index.json = { days: [...] } y previews/<dia>.json = { "ARTISTA": { "cancion.mp3": "<FileId>/<id>" } }
  * -> https://web.opendrive.com/api/v1/download/file.json/<FileId>?inline=1 (solo referencias con ese formato exacto).
@@ -62,7 +62,7 @@
     var on = c && c.src === url && (isPlaying() || loading);
     return '<button type="button" data-action="preview" data-src="' + DPW.esc(url) + '" data-track="' + DPW.esc(item.track) +
       '" data-pool="' + DPW.esc(item.pool) + '" data-date="' + DPW.esc(item.date) + '" class="pv-btn' + (on ? ' playing' : '') + (on && loading ? ' loading' : '') +
-      '" title="Escuchar 30 s" aria-label="Escuchar 30 segundos">' + ICONS + '</button>';
+      '" title="Escuchar vista previa" aria-label="Escuchar vista previa">' + ICONS + '</button>';
   }
   /** Rellena un hueco .pv-slot con el boton (si hay url). */
   function fill(slot, item, url) {
