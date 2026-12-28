@@ -193,6 +193,7 @@ function trackListHtml(p) {
           return '<div class="flex items-center gap-2 py-1.5 px-2 rounded text-xs text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-200 transition-colors">' +
             '<span class="text-zinc-600 font-mono text-[10px] w-5 text-right flex-shrink-0">' + (i + 1) + '</span>' +
             '<span class="pv-slot flex-shrink-0 w-[22px]" data-track="' + esc(t) + '"></span>' +
+            DPWSongs.slotHtml(t, 'pack|' + CFG.dir + '|' + p.id) +
             '<span class="min-w-0 flex-1 break-words leading-snug" title="' + esc(DPWTracks.cleanName(t)) + '">' + esc(s.name) +
               (tags ? '<span class="flex flex-wrap gap-1 mt-0.5">' + tags + '</span>' : '') + '</span>' +
           '</div>';
@@ -220,6 +221,7 @@ function trackTagsHtml(track, bpm) {
 }
 
 function fillSlots(p, box) {
+  DPWSongs.fill(box);
   loadPreviews().then(map => {
 
     box.querySelectorAll('.pv-slot[data-track]').forEach(slot => {
@@ -322,6 +324,17 @@ function loadLinks() {
   return linksPromise;
 }
 function dropLinks() { LINKS = null; linksPromise = null; }
+
+// Canciones sueltas (js/dpw-songs.js): sesion + enlace del pack
+DPWSongs.configure({
+  isLoggedIn: () => !!DPWAuth.getCurrentUser(),
+  needLogin: () => showLoginModal(),
+  packUrl: (ref) => loadLinks().then(L => {
+    const id = ref.split('|')[2];
+    const p = DPW.packsList(L).find(x => x.id === id);
+    return p ? p.url : null;
+  })
+});
 
 // ============================================================
 // CUENTA (login, menu de usuario, ventanas)

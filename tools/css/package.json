@@ -1,0 +1,7 @@
+{
+  "name": "dpw-css",
+  "private": true,
+  "description": "Genera css/dpw.css (Tailwind) para pools.html, djnev.html y 2teamdjs.html. Uso: npm install && npm run build",
+  "scripts": { "build": "tailwindcss -c tailwind.config.js -i input.css -o ../../css/dpw.css --minify" },
+  "devDependencies": { "tailwindcss": "3.4.17", "@tailwindcss/forms": "0.5.10", "@tailwindcss/container-queries": "0.1.1" }
+}

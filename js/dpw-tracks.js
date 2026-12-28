@@ -105,6 +105,15 @@
     var loading = {};    // "YYYY-MM" -> Promise
     var loaded = {};     // "YYYY-MM" -> true cuando ya llegaron sus canciones
     var indexPromise = null;
+    var counts = null, countsPromise = null, latestPromise = null;
+
+    function cleanDay(byArtist) {
+      var clean = {};
+      Object.keys(byArtist).forEach(function (a) {
+        if (Array.isArray(byArtist[a])) clean[a] = byArtist[a].filter(function (t) { return typeof t === 'string'; });
+      });
+      return clean;
+    }
 
     function loadMonth(month) {
       if (!MONTH_RE.test(month)) return Promise.resolve();
@@ -116,11 +125,7 @@
           Object.keys(days).forEach(function (date) {
             var byArtist = days[date];
             if (date.slice(0, 7) !== month || !byArtist || typeof byArtist !== 'object') return;
-            var clean = {};
-            Object.keys(byArtist).forEach(function (a) {
-              if (Array.isArray(byArtist[a])) clean[a] = byArtist[a].filter(function (t) { return typeof t === 'string'; });
-            });
-            byDate[date] = clean;
+            byDate[date] = cleanDay(byArtist);
           });
         }, function () { delete loading[month]; });
       }
@@ -141,6 +146,30 @@
       dates: function () { return Object.keys(byDate).sort().reverse(); },
       /** @returns {Object<string,string[]>} pools de un dia cargado */
       day: function (date) { return byDate[date] || {}; },
+      /** Canciones de los ultimos dias (tracks/latest.json), sin bajar el mes entero. */
+      ensureLatest: function () {
+        if (!latestPromise) latestPromise = fetchJson(dir + 'latest.json').then(function (days) {
+          if (!days || typeof days !== 'object') { latestPromise = null; return; }
+          Object.keys(days).forEach(function (date) {
+            if (!byDate[date] && days[date] && typeof days[date] === 'object') byDate[date] = cleanDay(days[date]);
+          });
+        }, function () { latestPromise = null; });
+        return latestPromise;
+      },
+      /** Cuantas canciones tiene cada pack (tracks/counts.json), para las cifras sin bajar los meses. */
+      ensureCounts: function () {
+        if (!countsPromise) countsPromise = fetchJson(dir + 'counts.json').then(function (j) {
+          if (j && typeof j === 'object') counts = j; else countsPromise = null;
+        }, function () { countsPromise = null; });
+        return countsPromise;
+      },
+      /** @returns {number} canciones de una pool un dia (de la lista si esta cargada, si no del recuento) */
+      count: function (pool, date) {
+        var d = byDate[date];
+        if (d && Object.prototype.hasOwnProperty.call(d, pool)) return d[pool].length;
+        var c = counts && counts[date];
+        return c && typeof c[pool] === 'number' ? c[pool] : 0;
+      },
       /** tracks/index.json: { total, months: { 'YYYY-MM': n } } (o null) */
       index: function () {
         if (!indexPromise) indexPromise = fetchJson(dir + 'index.json').then(function (j) { return j && j.months ? j : null; }, function () { return null; });

@@ -4,3 +4,4 @@ dpw-data/
 CLAUDE.md
 .env
 .env.*
+tools/css/node_modules/

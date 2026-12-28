@@ -60,6 +60,7 @@ function itemFrom(el) { return { track: el.dataset.track || '', pool: el.dataset
 // Pone el play en los huecos .pv-slot de un contenedor (cada hueco con data-track/pool/date).
 function fillPreviewSlots(container) {
   if (!container) return;
+  if (window.DPWSongs) DPWSongs.fill(container);
   const slots = [...container.querySelectorAll('.pv-slot[data-track]')];
   const dates = [...new Set(slots.map(s => s.dataset.date))];
   dates.forEach(date => DPWPlayer.loadMap(date).then(map => {
@@ -100,6 +101,7 @@ function renderFavList() {
       const exists = DATA && DPW.getFiles(DATA, f.date, f.pool).length > 0;
       return '<div class="flex items-center gap-2 py-1.5 px-2 rounded hover:bg-zinc-800/50">' +
         '<span class="pv-slot flex-shrink-0 w-[22px] h-[22px] flex items-center justify-center" data-track="' + esc(f.track) + '" data-pool="' + esc(f.pool) + '" data-date="' + esc(f.date) + '">' + MUSIC_ICON + '</span>' +
+        DPWSongs.slotHtml(f.track, 'day|' + f.date + '|' + f.pool) +
         (exists
           ? '<button type="button" data-action="fav-open" data-pool="' + esc(f.pool) + '" data-date="' + esc(f.date) + '" class="flex-1 min-w-0 text-left">'
           : '<div class="flex-1 min-w-0">') +
@@ -246,6 +248,7 @@ function renderSearch(q, f) {
     matches.map(m =>
       '<div class="flex items-start gap-2 sm:gap-3 px-3 sm:px-4 py-2.5 hover:bg-zinc-800/50 transition-colors">' +
         '<span class="pv-slot flex-shrink-0 w-[22px] h-[22px] flex items-center justify-center" data-track="' + esc(m.track) + '" data-pool="' + esc(m.pool) + '" data-date="' + esc(m.date) + '">' + MUSIC_ICON + '</span>' +
+        DPWSongs.slotHtml(m.track, 'day|' + m.date + '|' + m.pool) +
         '<button type="button" data-action="search-hit" data-pool="' + esc(m.pool) + '" data-date="' + esc(m.date) + '" class="flex-1 min-w-0 text-left">' +
           '<p class="text-xs text-zinc-200 break-words leading-snug" title="' + esc(DPWTracks.cleanName(m.track)) + '">' + highlight(DPWTracks.cleanName(m.track)) + '</p>' +
           '<p class="text-[10px] text-zinc-500 mt-0.5 flex flex-wrap items-center gap-1.5">' + esc(m.pool) + ' - ' + DPW.formatDate(m.date) + ' ' + trackTagsHtml(m.track) + '</p>' +
@@ -303,7 +306,10 @@ function latestPacks(days) {
 // Canciones de los ultimos dias con vista previa, alternando pools (una de cada, luego otra...).
 async function latestPreviewTracks(days) {
   const recent = days.slice(0, 3);
-  await TRACKS.ensure([...new Set(recent.map(d => d.date.slice(0, 7)))]);
+  await TRACKS.ensureLatest();
+  // si algun dia de los que se enseñan no viene en latest.json, se baja su mes
+  const missing = recent.filter(d => d.pools.some(p => !getTrackList(p, d.date)));
+  if (missing.length) await TRACKS.ensure([...new Set(missing.map(d => d.date.slice(0, 7)))]);
   const maps = await Promise.all(recent.map(d => DPWPlayer.loadMap(d.date)));
   const buckets = [];
   recent.forEach((d, i) => {
@@ -376,6 +382,7 @@ async function renderNovedades() {
   list.innerHTML = tracks.length ? tracks.map(t =>
     '<div class="flex items-center gap-2 py-1.5 px-2 rounded hover:bg-zinc-800/50">' +
       '<span class="pv-slot flex-shrink-0 w-[22px] h-[22px] flex items-center justify-center" data-track="' + esc(t.track) + '" data-pool="' + esc(t.pool) + '" data-date="' + esc(t.date) + '">' + MUSIC_ICON + '</span>' +
+        DPWSongs.slotHtml(t.track, 'day|' + t.date + '|' + t.pool) +
       '<button type="button" data-action="download" data-pool="' + esc(t.pool) + '" data-date="' + esc(t.date) + '" class="flex-1 min-w-0 text-left">' +
         '<p class="text-xs text-zinc-200 break-words leading-snug" title="' + esc(DPWTracks.cleanName(t.track)) + '">' + esc(DPWTracks.cleanName(t.track)) + '</p>' +
         '<p class="text-[10px] text-zinc-500 mt-0.5 flex flex-wrap items-center gap-1.5">' + esc(t.pool) + ' · ' + DPW.formatDate(t.date) + ' ' + trackTagsHtml(t.track) + '</p>' +

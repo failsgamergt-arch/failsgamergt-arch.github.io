@@ -564,7 +564,74 @@ async function keysTests() {
   passed += 1;
 }
 
-Promise.all([vaultTests(), keysTests()]).then(() => {
+// Canciones sueltas: lector de ZIP/RAR (js/dpw-archive.js) e indices songs/ coherentes con lo publicado
+async function archiveTests() {
+  const A = require('../js/dpw-archive.js');
+  const zlib = require('zlib');
+  assert.strictEqual(A.crc32(Buffer.from('123456789')), 0xcbf43926);
+  assert.strictEqual(A.trackKey('Pack 01/Sub\\Ñengo\u00a0Flow - Tema.mp3'), 'Ñengo Flow - Tema.mp3');
+  // ZIP hecho a mano: una cancion guardada (cp437) y otra con deflate (UTF-8)
+  const files = [{ name: 'A/uno.mp3', data: Buffer.from('ID3' + 'x'.repeat(5000)), method: 0, utf8: false },
+                 { name: 'A/Ñengo.mp3', data: Buffer.from('ID3' + 'abc'.repeat(4000)), method: 8, utf8: true }];
+  const parts = [], central = []; let off = 0;
+  files.forEach(f => {
+    const nameB = Buffer.from(f.name, 'utf8'), comp = f.method ? zlib.deflateRawSync(f.data) : f.data, crc = A.crc32(f.data);
+    const lh = Buffer.alloc(30); lh.writeUInt32LE(0x04034b50, 0); lh.writeUInt16LE(f.utf8 ? 0x800 : 0, 6); lh.writeUInt16LE(f.method, 8);
+    lh.writeUInt32LE(crc, 14); lh.writeUInt32LE(comp.length, 18); lh.writeUInt32LE(f.data.length, 22); lh.writeUInt16LE(nameB.length, 26);
+    const ch = Buffer.alloc(46); ch.writeUInt32LE(0x02014b50, 0); ch.writeUInt16LE(f.utf8 ? 0x800 : 0, 8); ch.writeUInt16LE(f.method, 10);
+    ch.writeUInt32LE(crc, 16); ch.writeUInt32LE(comp.length, 20); ch.writeUInt32LE(f.data.length, 24); ch.writeUInt16LE(nameB.length, 28); ch.writeUInt32LE(off, 42);
+    parts.push(lh, nameB, comp); central.push(ch, nameB); off += 30 + nameB.length + comp.length;
+  });
+  const cd = Buffer.concat(central), eo = Buffer.alloc(22);
+  eo.writeUInt32LE(0x06054b50, 0); eo.writeUInt16LE(2, 8); eo.writeUInt16LE(2, 10); eo.writeUInt32LE(cd.length, 12); eo.writeUInt32LE(off, 16);
+  const zip = new Uint8Array(Buffer.concat(parts.concat([cd, eo])));
+  const read = async (a, b) => zip.subarray(a, Math.min(b, zip.length - 1) + 1);
+  assert.strictEqual(A.detect(zip), 'zip');
+  const list = await A.listZip(read, zip.length);
+  assert.deepStrictEqual(list.map(e => e.name), ['A/uno.mp3', 'A/Ñengo.mp3']);
+  for (let i = 0; i < 2; i++) {
+    const e = list[i], r = A.entryRange([0, A.ZIP, e.off, e.csize, e.method]);
+    const z = A.zipEntryBytes(await read(r[0], r[1]), e.csize);
+    const out = e.method === 8 ? zlib.inflateRawSync(z.data) : Buffer.from(z.data);
+    assert.ok(out.equals(files[i].data), 'zip entry ' + i);
+    assert.strictEqual(A.crc32(out), e.crc);
+  }
+  // RAR minimo: la cabecera principal y el fin llevan su CRC bien
+  const mini = A.rarMini(new Uint8Array(0));
+  assert.strictEqual(A.detect(mini), 'rar5');
+  const h = A.rarHeader(mini.subarray(8));
+  assert.strictEqual(h.type, 1);
+  assert.strictEqual(new DataView(mini.buffer).getUint32(8, true), A.crc32(mini.subarray(12, 12 + 1 + 3)));
+  passed += 1;
+
+  // indices reales: cada cancion apunta a un pack publicado ese dia y a una cancion que la web enseña
+  const songsDir = path.join(__dirname, '..', 'songs');
+  if (fs.existsSync(path.join(songsDir, 'index.json'))) {
+    const pub = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'dpw-data', 'pools.json'), 'utf8'));
+    const idx = JSON.parse(fs.readFileSync(path.join(songsDir, 'index.json'), 'utf8'));
+    const tracks = {};
+    const bad = [];
+    idx.days.forEach(d => {
+      const m = d.slice(0, 7);
+      tracks[m] = tracks[m] || JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'tracks', m + '.json'), 'utf8'));
+      const day = JSON.parse(fs.readFileSync(path.join(songsDir, d + '.json'), 'utf8'));
+      Object.keys(day).forEach(artist => {
+        const names = new Set(((pub.days[d] || {})[artist] || []).map(f => f.name));
+        const list = new Set(((tracks[m][d] || {})[artist]) || []);
+        day[artist].p.forEach(p => { if (!names.has(p)) bad.push(d + ' ' + artist + ' pack no publicado: ' + p); });
+        Object.keys(day[artist].t).forEach(t => {
+          const e = day[artist].t[t];
+          if (!list.has(t)) bad.push(d + ' ' + artist + ' cancion que no sale en la web: ' + t);
+          if (!day[artist].p[e[0]] || (e[1] !== 0 && e[1] !== 1) || e.length !== 5) bad.push(d + ' ' + artist + ' entrada rota: ' + t);
+        });
+      });
+    });
+    assert.deepStrictEqual(bad.slice(0, 5), [], 'songs/ coherente con pools.json y tracks/');
+    passed += 1;
+  }
+}
+
+Promise.all([vaultTests(), keysTests(), archiveTests()]).then(() => {
   console.log(passed + ' tests OK' + (process.exitCode ? ' (con fallos)' : ''));
 }, e => {
   console.error('FAIL vault\n  ' + (e && e.stack || e));

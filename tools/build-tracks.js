@@ -2,6 +2,8 @@
 // Parte pools-tracks.js (todas las canciones, ~5 MB y creciendo) en un archivo por mes para la web:
 //   tracks/YYYY-MM.json = { "YYYY-MM-DD": { "ARTISTA": ["cancion.mp3", ...] } }
 //   tracks/index.json   = { version: 1, total, months: { "YYYY-MM": canciones } }
+//   tracks/counts.json  = { "YYYY-MM-DD": { ARTISTA: n } }   (cifras sin bajar los meses)
+//   tracks/latest.json  = { "YYYY-MM-DD": { ARTISTA: [canciones] } } de los ultimos dias (NOVEDADES)
 // La web solo descarga el mes que se ve (y todos solo si se usa el buscador).
 // pools-tracks.js sigue siendo la fuente (lo escriben los scripts de publicacion); despues hay que
 // ejecutar esto: `node tools/build-tracks.js` (publish_nov.js ya lo hace solo). El test comprueba que esten al dia.
@@ -13,6 +15,7 @@ const ROOT = path.join(__dirname, '..');
 const SOURCE = path.join(ROOT, 'pools-tracks.js');
 const OUT_DIR = path.join(ROOT, 'tracks');
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const LATEST_DAYS = 3; // dias que van en tracks/latest.json (NOVEDADES)
 
 function readSource(file) {
   const src = fs.readFileSync(file, 'utf8');
@@ -49,6 +52,15 @@ function buildFiles(trackList) {
     files[m + '.json'] = JSON.stringify(days) + '\n';
   });
   files['index.json'] = JSON.stringify({ version: 1, total, months: counts }, null, 2) + '\n';
+  // Para entrar rapido: cuantas canciones tiene cada pack (cifras de la portada) y las canciones de los ultimos dias
+  // (NOVEDADES), sin bajar el mes entero.
+  const allDates = Object.keys(trackList).sort();
+  const perDay = {};
+  allDates.forEach(date => { perDay[date] = sortedObject(trackList[date], list => list.length); });
+  files['counts.json'] = JSON.stringify(perDay) + '\n';
+  const latest = {};
+  allDates.slice(-LATEST_DAYS).forEach(date => { latest[date] = sortedObject(trackList[date]); });
+  files['latest.json'] = JSON.stringify(latest) + '\n';
   return { files, total, counts };
 }
 
