@@ -170,12 +170,16 @@ async function playPack(btn) {
 // ============================================================
 // CONTADOR REAL DE DJS
 // ============================================================
+// Minimo que se enseña (pedido del usuario 28/12/2026: clientes que tenemos en total, no solo los que ya tienen cuenta
+// en la web). Si las cuentas de la web pasan de ahi, sale el numero real.
+const MEMBER_COUNT_MIN = 32;
 let MEMBER_COUNT = null;
 function loadMemberCount() {
   return DPWGitHub.fetchKeysPublic().then(keys => {
-    MEMBER_COUNT = keys && Array.isArray(keys.principals) ? keys.principals.filter(p => p.kind === 'member').length : null;
+    const real = keys && Array.isArray(keys.principals) ? keys.principals.filter(p => p.kind === 'member').length : 0;
+    MEMBER_COUNT = Math.max(real, MEMBER_COUNT_MIN);
     renderMemberCount();
-  }).catch(() => {});
+  }).catch(() => { MEMBER_COUNT = MEMBER_COUNT_MIN; renderMemberCount(); });
 }
 function renderMemberCount() {
   const el = document.getElementById('stat-djs');
